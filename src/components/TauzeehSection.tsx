@@ -139,7 +139,7 @@ export function TauzeehSection({
               dir="rtl"
               className="inline-flex items-center gap-2 px-4 py-2 min-h-[42px] text-xs font-medium border border-[#C6A664]/60 text-[#DEC386] hover:bg-[#C6A664] hover:text-[#061811] transition-colors whitespace-nowrap"
             >
-              <span>مکمل اردو ویب متن (sistani.org)</span>
+              <span>توضیح المسائل جامع (مکمل اردو متن)</span>
               <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             </a>
 
@@ -309,12 +309,21 @@ export function TauzeehSection({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <h2 className="text-2xl font-semibold text-[#F4F1EA]">
-                مکمل توضیح المسائل — فہرستِ ابواب
+                مکمل توضیح المسائل جامع — فہرستِ ابواب
               </h2>
               <p className="text-sm text-[#B9C5BC]">
-                اوپر بنیادی اور اہم دینیات مسائل اردو متن میں شامل کیے گئے ہیں۔ دیگر تمام
-                تفصیلی ابواب اور مکمل ۲٬۵۰۰ سے زائد مسائل آن لائن اردو ویب متن میں پڑھنے
-                کے لیے سرکاری پورٹل کھولیں:
+                اوپر بنیادی دینیات مسائل اردو متن میں شامل ہیں۔ مکمل کتاب کے تمام ابواب
+                اور تفصیلی مسائل براہِ راست اردو ویب متن میں پڑھنے کے لیے سرکاری صفحہ{' '}
+                <a
+                  href={SISTANI_URDU_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  dir="ltr"
+                  className="text-[#DEC386] border-b border-[#C6A664]/60 hover:text-[#F4F1EA] inline-block"
+                >
+                  sistani.org/urdu/book/26352/
+                </a>{' '}
+                کھولیں (یہ پی ڈی ایف نہیں، براہِ راست اردو متن ہے)۔
               </p>
             </div>
 
@@ -331,11 +340,19 @@ export function TauzeehSection({
 
           <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-2.5 pt-2 text-sm text-[#D5DDD7]">
             {COMPLETE_CHAPTER_INDEX.map((title) => (
-              <li
-                key={title}
-                className="py-1.5 border-b border-[#F4F1EA]/10"
-              >
-                {title}
+              <li key={title} className="border-b border-[#F4F1EA]/10">
+                <a
+                  href={SISTANI_URDU_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-1.5 flex items-center justify-between gap-2 hover:text-[#DEC386] transition-colors"
+                >
+                  <span>{title}</span>
+                  <ExternalLink
+                    className="w-3 h-3 shrink-0 opacity-60"
+                    aria-hidden="true"
+                  />
+                </a>
               </li>
             ))}
           </ul>
