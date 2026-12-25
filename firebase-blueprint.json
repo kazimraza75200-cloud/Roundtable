@@ -1,0 +1,351 @@
+{
+  "entities": {
+    "ClassSession": {
+      "title": "ClassSession",
+      "description": "Official scheduled Diniyat, Qirat, Manqabat, or Tajweed class session.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Name of the class session."
+        },
+        "discipline": {
+          "type": "string",
+          "enum": ["Qirat", "Manqabat", "Diniyat", "Tajweed"],
+          "description": "Primary subject discipline."
+        },
+        "instructor": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Teacher or facilitator name."
+        },
+        "dayOfWeek": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "description": "Day or recurrence pattern."
+        },
+        "timeSlot": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 60,
+          "description": "Scheduled start and end time."
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Classroom, hall, or online venue."
+        },
+        "ageGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Eligible age group or cohort."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional guidance or syllabus notes."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who created this record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["title", "discipline", "instructor", "dayOfWeek", "timeSlot", "venue", "ageGroup", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official public notice or Roundtable circular published by the management.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Announcement headline."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Notice", "Roundtable", "Class Update", "Event"],
+          "description": "Classification of the announcement."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000,
+          "description": "Full text of the announcement."
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional event or effective date."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who published this announcement."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["title", "category", "body", "eventDate", "createdBy", "createdAt", "updatedAt"]
+    },
+    "RoundtableEntry": {
+      "title": "RoundtableEntry",
+      "description": "Public, non-PII Roundtable Qirat or Manqabat lineup and archive record published by management.",
+      "type": "object",
+      "properties": {
+        "participantLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Approved public display name or group label."
+        },
+        "discipline": {
+          "type": "string",
+          "enum": ["Qirat", "Manqabat"],
+          "description": "Roundtable recitation discipline."
+        },
+        "pieceTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Surah/passage or Manqabat title."
+        },
+        "sessionLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Roundtable date, round, or session title."
+        },
+        "orderNumber": {
+          "type": "number",
+          "description": "Sequence number in the Roundtable lineup."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["Scheduled", "Presented", "Commended"],
+          "description": "Public session standing."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional public remarks."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who published this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["participantLabel", "discipline", "pieceTitle", "sessionLabel", "orderNumber", "outcome", "notes", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Private Roundtable Qirat or Manqabat registration containing guardian contact PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID owning this registration."
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Participant full name."
+        },
+        "discipline": {
+          "type": "string",
+          "enum": ["Qirat", "Manqabat"],
+          "description": "Selected Roundtable discipline."
+        },
+        "ageGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Age group or scout section."
+        },
+        "pieceTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Proposed Surah/passage or Manqabat title."
+        },
+        "guardianName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Parent or guardian full name."
+        },
+        "contactPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[0-9+()\\-\\s]{7,24}$",
+          "description": "Guardian phone number (PII)."
+        },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "format": "email",
+          "description": "Guardian email address (PII)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional notes from applicant or management."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Confirmed", "Completed", "Withdrawn"],
+          "description": "Registration review status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerUid", "participantName", "discipline", "ageGroup", "pieceTitle", "guardianName", "contactPhone", "contactEmail", "notes", "status", "createdAt", "updatedAt"]
+    },
+    "OrganizationProfile": {
+      "title": "OrganizationProfile",
+      "description": "Official contact details, venue address, office hours, and registration status set by management.",
+      "type": "object",
+      "properties": {
+        "venueAddress": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Verified physical address or location note."
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Verified office telephone number."
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Verified official email address."
+        },
+        "officeHours": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Official class/office timings."
+        },
+        "registrationStatus": {
+          "type": "string",
+          "enum": ["Open", "Closed"],
+          "description": "Whether Roundtable registration is currently open."
+        },
+        "missionStatement": {
+          "type": "string",
+          "maxLength": 1200,
+          "description": "Official note from Fatmiyah Girls Scout (Open) Group (Regd.)."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who updated settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["venueAddress", "contactPhone", "contactEmail", "officeHours", "registrationStatus", "missionStatement", "updatedBy", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Verified email address of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed administrator role."
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/ClassSession" },
+      "description": "Public Diniyat, Qirat, Manqabat, and Tajweed class schedules managed by administrators."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Public announcements and Roundtable circulars managed by administrators."
+    },
+    "/public_lineup/{entryId}": {
+      "schema": { "$ref": "#/entities/RoundtableEntry" },
+      "description": "Public non-PII Roundtable Qirat and Manqabat recitation lineup and outcomes."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Private Roundtable registrations isolating participant and guardian PII."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/OrganizationProfile" },
+      "description": "Official organization metadata managed by administrators (document ID: organization)."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Administrator registry used for server-side RBAC lookup; read restricted to self/admin, writes blocked from clients."
+    }
+  }
+}

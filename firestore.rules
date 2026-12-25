@@ -1,0 +1,341 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'kazimraza75200@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidPhone(val) {
+      return val is string &&
+        val.size() >= 7 &&
+        val.size() <= 24 &&
+        val.matches('^[0-9+()\\-\\s]{7,24}$');
+    }
+
+    function isValidEmail(val) {
+      return val is string &&
+        val.size() >= 5 &&
+        val.size() <= 120 &&
+        val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidUid(val) {
+      return val is string &&
+        val.size() >= 1 &&
+        val.size() <= 128 &&
+        val.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (no resource/diff calls inside)
+    // -------------------------------------------------------------------------
+    function isValidClassSession(data) {
+      return data.keys().hasAll([
+          'title', 'discipline', 'instructor', 'dayOfWeek',
+          'timeSlot', 'venue', 'ageGroup', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'discipline', 'instructor', 'dayOfWeek',
+          'timeSlot', 'venue', 'ageGroup', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isStr(data.title, 2, 120) &&
+        data.discipline in ['Qirat', 'Manqabat', 'Diniyat', 'Tajweed'] &&
+        isStr(data.instructor, 2, 100) &&
+        isStr(data.dayOfWeek, 3, 40) &&
+        isStr(data.timeSlot, 3, 60) &&
+        isStr(data.venue, 2, 120) &&
+        isStr(data.ageGroup, 1, 60) &&
+        isStr(data.notes, 0, 500) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'body', 'eventDate',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'body', 'eventDate',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isStr(data.title, 2, 140) &&
+        data.category in ['Notice', 'Roundtable', 'Class Update', 'Event'] &&
+        isStr(data.body, 5, 2000) &&
+        isStr(data.eventDate, 0, 40) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRoundtableEntry(data) {
+      return data.keys().hasAll([
+          'participantLabel', 'discipline', 'pieceTitle', 'sessionLabel',
+          'orderNumber', 'outcome', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'participantLabel', 'discipline', 'pieceTitle', 'sessionLabel',
+          'orderNumber', 'outcome', 'notes',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isStr(data.participantLabel, 2, 100) &&
+        data.discipline in ['Qirat', 'Manqabat'] &&
+        isStr(data.pieceTitle, 2, 160) &&
+        isStr(data.sessionLabel, 2, 80) &&
+        data.orderNumber is number &&
+        data.orderNumber >= 1 &&
+        data.orderNumber <= 999 &&
+        data.outcome in ['Scheduled', 'Presented', 'Commended'] &&
+        isStr(data.notes, 0, 400) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'participantName', 'discipline', 'ageGroup',
+          'pieceTitle', 'guardianName', 'contactPhone', 'contactEmail',
+          'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'participantName', 'discipline', 'ageGroup',
+          'pieceTitle', 'guardianName', 'contactPhone', 'contactEmail',
+          'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUid(data.ownerUid) &&
+        isStr(data.participantName, 2, 100) &&
+        data.discipline in ['Qirat', 'Manqabat'] &&
+        isStr(data.ageGroup, 1, 60) &&
+        isStr(data.pieceTitle, 2, 160) &&
+        isStr(data.guardianName, 2, 100) &&
+        isValidPhone(data.contactPhone) &&
+        isValidEmail(data.contactEmail) &&
+        isStr(data.notes, 0, 500) &&
+        data.status in ['Pending', 'Confirmed', 'Completed', 'Withdrawn'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrganizationProfile(data) {
+      return data.keys().hasAll([
+          'venueAddress', 'contactPhone', 'contactEmail', 'officeHours',
+          'registrationStatus', 'missionStatement', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'venueAddress', 'contactPhone', 'contactEmail', 'officeHours',
+          'registrationStatus', 'missionStatement', 'updatedBy', 'updatedAt'
+        ]) &&
+        isStr(data.venueAddress, 0, 240) &&
+        (data.contactPhone == '' || isValidPhone(data.contactPhone)) &&
+        (data.contactEmail == '' || isValidEmail(data.contactEmail)) &&
+        isStr(data.officeHours, 0, 120) &&
+        data.registrationStatus in ['Open', 'Closed'] &&
+        isStr(data.missionStatement, 0, 1200) &&
+        isValidUid(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: admins (RBAC Registry — no client writes)
+    // -------------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && (
+        request.auth.uid == adminUid || isAdmin()
+      );
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: classes (Public Diniyat schedule; Admin-managed)
+    // -------------------------------------------------------------------------
+    match /classes/{classId} {
+      allow get: if isValidId(classId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidClassSession(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidClassSession(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'discipline', 'instructor', 'dayOfWeek',
+          'timeSlot', 'venue', 'ageGroup', 'notes', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(classId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: announcements (Public notices; Admin-managed)
+    // -------------------------------------------------------------------------
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(announcementId) &&
+        isValidAnnouncement(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'body', 'eventDate', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(announcementId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: public_lineup (Non-PII Roundtable lineup; Admin-managed)
+    // -------------------------------------------------------------------------
+    match /public_lineup/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidRoundtableEntry(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidRoundtableEntry(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'participantLabel', 'discipline', 'pieceTitle', 'sessionLabel',
+          'orderNumber', 'outcome', 'notes', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(entryId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: registrations (PII isolated to owner or verified Admin)
+    // -------------------------------------------------------------------------
+    match /registrations/{registrationId} {
+      allow get: if isVerifiedUser() && isValidId(registrationId) && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(registrationId) &&
+        isValidRegistration(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(registrationId) &&
+        isValidRegistration(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Tier 1: Admin review actions
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'notes', 'updatedAt'
+          ])) ||
+          // Tier 2: Owner editing or withdrawing their own Pending registration
+          (existing().ownerUid == request.auth.uid &&
+            existing().status == 'Pending' &&
+            incoming().status in ['Pending', 'Withdrawn'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'participantName', 'discipline', 'ageGroup', 'pieceTitle',
+              'guardianName', 'contactPhone', 'contactEmail', 'notes',
+              'status', 'updatedAt'
+            ]))
+        );
+      allow delete: if isVerifiedUser() && isValidId(registrationId) && (
+        isAdmin() ||
+        (existing().ownerUid == request.auth.uid && existing().status == 'Pending')
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: settings (Official org details; Admin-managed)
+    // -------------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        settingId == 'organization' &&
+        isValidOrganizationProfile(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        settingId == 'organization' &&
+        isValidOrganizationProfile(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'venueAddress', 'contactPhone', 'contactEmail', 'officeHours',
+          'registrationStatus', 'missionStatement', 'updatedBy', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && settingId == 'organization' && isAdmin();
+    }
+  }
+}

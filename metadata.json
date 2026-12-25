@@ -1,0 +1,6 @@
+{
+  "name": "Fatmiyah Roundtable Diniyat Classes",
+  "description": "Official portal for Fatmiyah Roundtable Diniyat Classes under the management of Fatmiyah Girls Scout (Open) Group (Regd.), featuring Roundtable Qirat and Manqabat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
