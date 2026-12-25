@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react';
 import { ROUNDTABLE_FORM_URL, type OrganizationProfile } from '../lib/models';
 import { ImageWithFallback } from './ImageWithFallback';
 
@@ -7,6 +8,7 @@ interface HeroSectionProps {
   lineupCount: number;
   announcementCount: number;
   loading: boolean;
+  onViewClasses: () => void;
 }
 
 export function HeroSection({
@@ -15,6 +17,7 @@ export function HeroSection({
   lineupCount,
   announcementCount,
   loading,
+  onViewClasses,
 }: HeroSectionProps) {
   const regStatus = profile?.registrationStatus ?? 'Open';
 
@@ -48,29 +51,12 @@ export function HeroSection({
                 </p>
               )}
             </div>
-
-            <div className="flex flex-wrap items-center gap-6 pt-2">
-              <a
-                href={ROUNDTABLE_FORM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center px-6 py-3 min-h-[44px] text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors whitespace-nowrap shrink-0"
-              >
-                Register for Roundtable
-              </a>
-              <a
-                href="#classes"
-                className="py-2 text-sm font-medium text-[#F4F1EA] border-b border-[#C6A664]/60 hover:border-[#DEC386] hover:text-[#DEC386] transition-colors whitespace-nowrap shrink-0"
-              >
-                View Class Schedule
-              </a>
-            </div>
           </div>
 
           {/* Right focal photography */}
           <div className="lg:col-span-6">
             <figure className="h-full flex flex-col">
-              <div className="relative flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[440px] border border-[#C6A664]/25 overflow-hidden bg-[#061811]">
+              <div className="relative flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] border border-[#C6A664]/25 overflow-hidden bg-[#061811]">
                 <ImageWithFallback
                   src="/src/assets/images/hero_diniyat_arch_1798203307771.jpg"
                   alt="Quiet arched study room with carved wooden Quran stand resting on deep bottle green cloth under warm lantern light"
@@ -89,8 +75,49 @@ export function HeroSection({
           </div>
         </div>
 
+        {/* Registration action row: Roundtable, Qirat & Manqabat side-by-side */}
+        <div className="mt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={ROUNDTABLE_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors whitespace-nowrap shrink-0"
+            >
+              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Register for Roundtable</span>
+            </a>
+            <a
+              href={ROUNDTABLE_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors whitespace-nowrap shrink-0"
+            >
+              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Register for Qirat</span>
+            </a>
+            <a
+              href={ROUNDTABLE_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors whitespace-nowrap shrink-0"
+            >
+              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Register for Manqabat</span>
+            </a>
+          </div>
+
+          <button
+            type="button"
+            onClick={onViewClasses}
+            className="self-start sm:self-auto py-2 text-sm font-medium text-[#F4F1EA] border-b border-[#C6A664]/60 hover:border-[#DEC386] hover:text-[#DEC386] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            View Class Schedule
+          </button>
+        </div>
+
         {/* Operational summary strip — strictly real database counts */}
-        <div className="mt-12 pt-8 border-t border-[#C6A664]/20 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
+        <div className="mt-10 pt-8 border-t border-[#C6A664]/20 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
           <div>
             <p className="text-xs text-[#B9C5BC] mb-1.5">Scheduled Classes</p>
             <p className="font-display text-3xl font-semibold text-[#F4F1EA] tabular-nums">

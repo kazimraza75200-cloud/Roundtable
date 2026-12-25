@@ -62,7 +62,7 @@ export function AnnouncementsSection({
   return (
     <section
       id="announcements"
-      className="bg-[#082017] border-b border-[#C6A664]/20 py-16 lg:py-24"
+      className="scroll-mt-16 bg-[#082017] border-b border-[#C6A664]/20 py-16 lg:py-24"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">

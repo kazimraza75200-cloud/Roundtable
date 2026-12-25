@@ -2,41 +2,90 @@ import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { ROUNDTABLE_FORM_URL } from '../lib/models';
 
-const NAV_ITEMS = [
-  { href: '#overview', label: 'Home' },
-  { href: '#roundtable', label: 'Roundtable' },
-  { href: '#classes', label: 'Classes' },
-  { href: '#announcements', label: 'Notices' },
+export type ActivePage =
+  | 'home'
+  | 'syllabus'
+  | 'results'
+  | 'classes'
+  | 'tauzeeh'
+  | 'notices'
+  | 'portal';
+
+interface HeaderProps {
+  activePage: ActivePage;
+  onNavigate: (page: ActivePage) => void;
+}
+
+type NavEntry =
+  | { kind: 'page'; page: ActivePage; label: string }
+  | { kind: 'external'; href: string; label: string };
+
+const NAV_ITEMS: NavEntry[] = [
+  { kind: 'page', page: 'home', label: 'Home' },
+  { kind: 'external', href: ROUNDTABLE_FORM_URL, label: 'Qirat' },
+  { kind: 'external', href: ROUNDTABLE_FORM_URL, label: 'Manqabat' },
+  { kind: 'page', page: 'syllabus', label: 'Syllabus' },
+  { kind: 'page', page: 'results', label: 'Result' },
+  { kind: 'page', page: 'classes', label: 'Classes' },
+  { kind: 'page', page: 'tauzeeh', label: 'Tauzeeh-ul-Masail' },
 ];
 
-export function Header() {
+export function Header({ activePage, onNavigate }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleSelectPage = (page: ActivePage) => {
+    setMobileOpen(false);
+    onNavigate(page);
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-[#0B2A1E]/95 backdrop-blur-sm border-b border-[#C6A664]/20">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
-        <a
-          href="#overview"
-          className="font-display text-2xl font-semibold tracking-wide text-[#F4F1EA] whitespace-nowrap shrink-0 hover:text-[#DEC386] transition-colors"
+        <button
+          type="button"
+          onClick={() => handleSelectPage('home')}
+          className="font-display text-2xl font-semibold tracking-wide text-[#F4F1EA] whitespace-nowrap shrink-0 hover:text-[#DEC386] transition-colors cursor-pointer"
         >
           Fatmiyah Roundtable
-        </a>
+        </button>
 
-        {/* Zone 2: 4 concise single-line navigation links */}
+        {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-8 text-sm font-medium text-[#B9C5BC]"
+          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#B9C5BC]"
         >
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#C6A664] hover:text-[#F4F1EA] transition-colors"
-            >
-              {item.label}
-            </a>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            if (item.kind === 'external') {
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#C6A664] hover:text-[#F4F1EA] transition-colors"
+                >
+                  {item.label}
+                </a>
+              );
+            }
+            const active = activePage === item.page;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleSelectPage(item.page)}
+                className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#C6A664] text-[#F4F1EA]'
+                    : 'border-transparent hover:border-[#C6A664] hover:text-[#F4F1EA]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </nav>
 
         {/* Zone 3: Single primary action */}
@@ -55,7 +104,7 @@ export function Header() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -65,18 +114,37 @@ export function Header() {
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
+          className="lg:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
         >
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className="py-3 text-base text-[#F4F1EA] border-b border-[#F4F1EA]/10 last:border-b-0 hover:text-[#DEC386] transition-colors"
-            >
-              {item.label}
-            </a>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            if (item.kind === 'external') {
+              return (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileOpen(false)}
+                  className="py-3 text-base text-[#F4F1EA] border-b border-[#F4F1EA]/10 last:border-b-0 hover:text-[#DEC386] transition-colors"
+                >
+                  {item.label}
+                </a>
+              );
+            }
+            const active = activePage === item.page;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => handleSelectPage(item.page)}
+                className={`py-3 text-left text-base border-b border-[#F4F1EA]/10 last:border-b-0 transition-colors cursor-pointer ${
+                  active ? 'text-[#DEC386]' : 'text-[#F4F1EA] hover:text-[#DEC386]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
           <a
             href={ROUNDTABLE_FORM_URL}
             target="_blank"

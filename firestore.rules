@@ -179,6 +179,80 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidHttpsUrl(val) {
+      return val is string &&
+        val.size() <= 300 &&
+        val.matches('^https://[^\\s]+$');
+    }
+
+    function isValidSyllabusItem(data) {
+      return data.keys().hasAll([
+          'title', 'discipline', 'level', 'summary', 'resourceUrl',
+          'orderNumber', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'discipline', 'level', 'summary', 'resourceUrl',
+          'orderNumber', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isStr(data.title, 2, 140) &&
+        data.discipline in ['Qirat', 'Manqabat', 'Diniyat', 'Tajweed'] &&
+        isStr(data.level, 1, 60) &&
+        isStr(data.summary, 5, 1500) &&
+        (data.resourceUrl == '' || isValidHttpsUrl(data.resourceUrl)) &&
+        data.orderNumber is number &&
+        data.orderNumber >= 1 &&
+        data.orderNumber <= 999 &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidResultRecord(data) {
+      return data.keys().hasAll([
+          'participantLabel', 'discipline', 'position', 'rankOrder',
+          'sessionLabel', 'pieceTitle', 'remarks',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'participantLabel', 'discipline', 'position', 'rankOrder',
+          'sessionLabel', 'pieceTitle', 'remarks',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isStr(data.participantLabel, 2, 100) &&
+        data.discipline in ['Qirat', 'Manqabat'] &&
+        isStr(data.position, 2, 60) &&
+        data.rankOrder is number &&
+        data.rankOrder >= 1 &&
+        data.rankOrder <= 999 &&
+        isStr(data.sessionLabel, 2, 80) &&
+        isStr(data.pieceTitle, 0, 160) &&
+        isStr(data.remarks, 0, 400) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMasalaRecord(data) {
+      return data.keys().hasAll([
+          'masalaNumber', 'chapter', 'title', 'body', 'marjaNote',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'masalaNumber', 'chapter', 'title', 'body', 'marjaNote',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.masalaNumber is number &&
+        data.masalaNumber >= 1 &&
+        data.masalaNumber <= 9999 &&
+        isStr(data.chapter, 2, 100) &&
+        isStr(data.title, 2, 180) &&
+        isStr(data.body, 5, 8000) &&
+        isStr(data.marjaNote, 0, 200) &&
+        isValidUid(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection: admins (RBAC Registry — no client writes)
     // -------------------------------------------------------------------------
@@ -336,6 +410,86 @@ service cloud.firestore {
         ]) &&
         isAdmin();
       allow delete: if isVerifiedUser() && settingId == 'organization' && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: syllabus (Public curriculum; Admin-managed)
+    // -------------------------------------------------------------------------
+    match /syllabus/{syllabusId} {
+      allow get: if isValidId(syllabusId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(syllabusId) &&
+        isValidSyllabusItem(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(syllabusId) &&
+        isValidSyllabusItem(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'discipline', 'level', 'summary', 'resourceUrl',
+          'orderNumber', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(syllabusId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: results (Public non-PII Roundtable results; Admin-managed)
+    // -------------------------------------------------------------------------
+    match /results/{resultId} {
+      allow get: if isValidId(resultId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(resultId) &&
+        isValidResultRecord(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(resultId) &&
+        isValidResultRecord(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'participantLabel', 'discipline', 'position', 'rankOrder',
+          'sessionLabel', 'pieceTitle', 'remarks', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(resultId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: masail (Public text-form Tauzeeh-ul-Masail; Admin-managed)
+    // -------------------------------------------------------------------------
+    match /masail/{masalaId} {
+      allow get: if isValidId(masalaId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(masalaId) &&
+        isValidMasalaRecord(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(masalaId) &&
+        isValidMasalaRecord(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'masalaNumber', 'chapter', 'title', 'body', 'marjaNote', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(masalaId) && isAdmin();
     }
   }
 }

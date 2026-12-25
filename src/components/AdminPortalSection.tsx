@@ -18,6 +18,9 @@ interface AdminPortalSectionProps {
   onSignIn: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onAddClass: () => void;
+  onAddSyllabus: () => void;
+  onAddResult: () => void;
+  onAddMasala: () => void;
   onAddEntry: () => void;
   onAddAnnouncement: () => void;
   onEditProfile: () => void;
@@ -38,6 +41,9 @@ export function AdminPortalSection({
   onSignIn,
   onSignOut,
   onAddClass,
+  onAddSyllabus,
+  onAddResult,
+  onAddMasala,
   onAddEntry,
   onAddAnnouncement,
   onEditProfile,
@@ -148,6 +154,30 @@ export function AdminPortalSection({
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 Add Class
+              </button>
+              <button
+                type="button"
+                onClick={onAddSyllabus}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border border-[#C6A664]/60 text-[#F4F1EA] hover:border-[#DEC386] hover:text-[#DEC386] transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Add Syllabus
+              </button>
+              <button
+                type="button"
+                onClick={onAddResult}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border border-[#C6A664]/60 text-[#F4F1EA] hover:border-[#DEC386] hover:text-[#DEC386] transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Add Result
+              </button>
+              <button
+                type="button"
+                onClick={onAddMasala}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border border-[#C6A664]/60 text-[#F4F1EA] hover:border-[#DEC386] hover:text-[#DEC386] transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Add Masala
               </button>
               <button
                 type="button"

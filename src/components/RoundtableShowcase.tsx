@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   ROUNDTABLE_FORM_URL,
   type RoundtableDiscipline,
   type RoundtableEntry,
 } from '../lib/models';
-import { ImageWithFallback } from './ImageWithFallback';
 
 interface RoundtableShowcaseProps {
   entries: RoundtableEntry[];
@@ -30,6 +29,17 @@ export function RoundtableShowcase({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash === '#qirat') setFilter('Qirat');
+      else if (hash === '#manqabat') setFilter('Manqabat');
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
 
   const handleCopyLink = async () => {
     try {
@@ -63,8 +73,11 @@ export function RoundtableShowcase({
       className="bg-[#082017] border-b border-[#C6A664]/20 py-16 lg:py-24"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
+        <span id="qirat" className="block scroll-mt-24" aria-hidden="true" />
+        <span id="manqabat" className="block scroll-mt-24" aria-hidden="true" />
+
         {/* Section header */}
-        <div className="max-w-2xl mb-12 lg:mb-16">
+        <div className="max-w-2xl mb-10">
           <p className="text-xs tracking-[0.06em] text-[#DEC386] mb-3">
             Roundtable Disciplines
           </p>
@@ -77,77 +90,8 @@ export function RoundtableShowcase({
           </p>
         </div>
 
-        {/* Balanced 2-column discipline showcase */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-stretch">
-          <article className="flex flex-col border-b border-[#C6A664]/20 pb-8 lg:pb-10">
-            <div className="aspect-[4/3] w-full overflow-hidden border border-[#C6A664]/20 bg-[#0B2A1E] mb-6">
-              <ImageWithFallback
-                src="/src/assets/images/qirat_sanctuary_1798203304085.jpg"
-                alt="Open illuminated Quran manuscript on a carved dark walnut wooden rehal stand over deep bottle green velvet"
-                fallbackLabel="Roundtable Qirat"
-                className="w-full h-full object-cover object-center transition-transform duration-300 hover:scale-[1.02]"
-              />
-            </div>
-            <div className="flex-1 flex flex-col justify-between gap-5">
-              <div>
-                <h3 className="font-display text-2xl sm:text-3xl font-semibold text-[#F4F1EA] mb-3">
-                  01. Roundtable Qirat
-                </h3>
-                <p className="text-sm sm:text-base text-[#B9C5BC] leading-relaxed">
-                  Focused recitation of the Holy Quran emphasizing proper makharij,
-                  measured tartil, and attentive listening within guided study circles.
-                </p>
-              </div>
-              <div>
-                <a
-                  href={ROUNDTABLE_FORM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 py-1.5 text-sm font-medium text-[#DEC386] border-b border-[#C6A664]/60 hover:text-[#F4F1EA] hover:border-[#F4F1EA] transition-colors"
-                >
-                  <span>Register for Qirat</span>
-                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-          </article>
-
-          <article className="flex flex-col border-b border-[#C6A664]/20 pb-8 lg:pb-10">
-            <div className="aspect-[4/3] w-full overflow-hidden border border-[#C6A664]/20 bg-[#0B2A1E] mb-6">
-              <ImageWithFallback
-                src="/src/assets/images/manqabat_gathering_1798203307260.jpg"
-                alt="Brass inkwell, bamboo reed pen, and open cream poetry notebook with green ribbon resting on a bottle green roundtable desk"
-                fallbackLabel="Roundtable Manqabat"
-                className="w-full h-full object-cover object-center transition-transform duration-300 hover:scale-[1.02]"
-              />
-            </div>
-            <div className="flex-1 flex flex-col justify-between gap-5">
-              <div>
-                <h3 className="font-display text-2xl sm:text-3xl font-semibold text-[#F4F1EA] mb-3">
-                  02. Roundtable Manqabat
-                </h3>
-                <p className="text-sm sm:text-base text-[#B9C5BC] leading-relaxed">
-                  Poetic recitation honoring the Ahl al-Bayt (A.S.), cultivating clear
-                  diction, composed delivery, and thoughtful literary appreciation.
-                </p>
-              </div>
-              <div>
-                <a
-                  href={ROUNDTABLE_FORM_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 py-1.5 text-sm font-medium text-[#DEC386] border-b border-[#C6A664]/60 hover:text-[#F4F1EA] hover:border-[#F4F1EA] transition-colors"
-                >
-                  <span>Register for Manqabat</span>
-                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-          </article>
-        </div>
-
         {/* Official Roundtable Form Strip */}
-        <div className="mt-12 p-6 sm:p-8 bg-[#0B2A1E] border border-[#C6A664]/25 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="p-6 sm:p-8 bg-[#0B2A1E] border border-[#C6A664]/25 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <p className="text-xs tracking-[0.06em] text-[#DEC386]">
               Official Roundtable Form

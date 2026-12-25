@@ -5,6 +5,7 @@ import {
   CLASS_DISCIPLINES,
   CONSTRAINTS,
   EMAIL_REGEX,
+  HTTPS_URL_REGEX,
   PHONE_REGEX,
   ROUNDTABLE_DISCIPLINES,
   ROUNDTABLE_OUTCOMES,
@@ -12,11 +13,14 @@ import {
   type AnnouncementCategory,
   type ClassDiscipline,
   type ClassSession,
+  type MasalaRecord,
   type OrganizationProfile,
   type RegistrationWindow,
+  type ResultRecord,
   type RoundtableDiscipline,
   type RoundtableEntry,
   type RoundtableOutcome,
+  type SyllabusItem,
 } from '../lib/models';
 
 interface ModalShellProps {
@@ -906,3 +910,657 @@ export function ProfileEditorModal({
     </ModalShell>
   );
 }
+
+// ---------------------------------------------------------------------------
+// 5. Syllabus Item Editor Modal
+// ---------------------------------------------------------------------------
+export interface SyllabusFormValues {
+  title: string;
+  discipline: ClassDiscipline;
+  level: string;
+  summary: string;
+  resourceUrl: string;
+  orderNumber: number;
+}
+
+interface SyllabusEditorModalProps {
+  open: boolean;
+  editing: SyllabusItem | null;
+  nextOrderNumber: number;
+  onClose: () => void;
+  onSave: (values: SyllabusFormValues, existingId?: string) => Promise<void>;
+}
+
+export function SyllabusEditorModal({
+  open,
+  editing,
+  nextOrderNumber,
+  onClose,
+  onSave,
+}: SyllabusEditorModalProps) {
+  const [values, setValues] = useState<SyllabusFormValues>({
+    title: '',
+    discipline: 'Diniyat',
+    level: '',
+    summary: '',
+    resourceUrl: '',
+    orderNumber: nextOrderNumber,
+  });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setValues({
+        title: editing?.title ?? '',
+        discipline: editing?.discipline ?? 'Diniyat',
+        level: editing?.level ?? '',
+        summary: editing?.summary ?? '',
+        resourceUrl: editing?.resourceUrl ?? '',
+        orderNumber: editing?.orderNumber ?? nextOrderNumber,
+      });
+      setError('');
+    }
+  }, [open, editing, nextOrderNumber]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    const orderNum = Number(values.orderNumber);
+    if (!Number.isFinite(orderNum) || orderNum < 1 || orderNum > 999) {
+      setError('Order number must be between 1 and 999.');
+      return;
+    }
+
+    const trimmed: SyllabusFormValues = {
+      title: values.title.trim(),
+      discipline: values.discipline,
+      level: values.level.trim(),
+      summary: values.summary.trim(),
+      resourceUrl: values.resourceUrl.trim(),
+      orderNumber: Math.round(orderNum),
+    };
+
+    if (trimmed.title.length < CONSTRAINTS.syllabusTitle.min) {
+      setError('Please enter a syllabus title (at least 2 characters).');
+      return;
+    }
+    if (trimmed.level.length < CONSTRAINTS.syllabusLevel.min) {
+      setError('Please specify the group, grade, or level.');
+      return;
+    }
+    if (trimmed.summary.length < CONSTRAINTS.syllabusSummary.min) {
+      setError('Syllabus summary must be at least 5 characters.');
+      return;
+    }
+    if (
+      trimmed.resourceUrl &&
+      (!HTTPS_URL_REGEX.test(trimmed.resourceUrl) ||
+        trimmed.resourceUrl.length > CONSTRAINTS.syllabusResourceUrl.max)
+    ) {
+      setError('Leave resource link blank or enter a valid https:// URL.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(trimmed, editing?.id);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save syllabus item.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      eyebrow="Curriculum & Study Guide"
+      title={editing ? 'Edit Syllabus Item' : 'Add Syllabus Item'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && <p className="text-sm text-[#F4A59B]">{error}</p>}
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">Module Title *</label>
+          <input
+            type="text"
+            required
+            maxLength={CONSTRAINTS.syllabusTitle.max}
+            value={values.title}
+            onChange={(e) => setValues((v) => ({ ...v, title: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+          />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">Discipline *</label>
+            <select
+              value={values.discipline}
+              onChange={(e) =>
+                setValues((v) => ({
+                  ...v,
+                  discipline: e.target.value as ClassDiscipline,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+            >
+              {CLASS_DISCIPLINES.map((d) => (
+                <option key={d} value={d} className="bg-[#0B2A1E]">
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">Level / Group *</label>
+            <input
+              type="text"
+              required
+              maxLength={CONSTRAINTS.syllabusLevel.max}
+              value={values.level}
+              onChange={(e) => setValues((v) => ({ ...v, level: e.target.value }))}
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">Order *</label>
+            <input
+              type="number"
+              required
+              min={1}
+              max={999}
+              value={values.orderNumber}
+              onChange={(e) =>
+                setValues((v) => ({
+                  ...v,
+                  orderNumber: Number(e.target.value) || 1,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] tabular-nums focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Topics &amp; Guidelines *
+          </label>
+          <textarea
+            rows={5}
+            required
+            maxLength={CONSTRAINTS.syllabusSummary.max}
+            value={values.summary}
+            onChange={(e) => setValues((v) => ({ ...v, summary: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Document Link — https:// (Optional)
+          </label>
+          <input
+            type="url"
+            maxLength={CONSTRAINTS.syllabusResourceUrl.max}
+            value={values.resourceUrl}
+            onChange={(e) => setValues((v) => ({ ...v, resourceUrl: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+          />
+        </div>
+        <div className="pt-3 flex items-center justify-end gap-3 border-t border-[#F4F1EA]/12">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm text-[#B9C5BC] hover:text-[#F4F1EA] cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2.5 text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] disabled:opacity-50 cursor-pointer"
+          >
+            {saving ? 'Saving...' : 'Save Syllabus'}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 6. Result Record Editor Modal
+// ---------------------------------------------------------------------------
+export interface ResultFormValues {
+  participantLabel: string;
+  discipline: RoundtableDiscipline;
+  position: string;
+  rankOrder: number;
+  sessionLabel: string;
+  pieceTitle: string;
+  remarks: string;
+}
+
+interface ResultEditorModalProps {
+  open: boolean;
+  editing: ResultRecord | null;
+  nextRankOrder: number;
+  onClose: () => void;
+  onSave: (values: ResultFormValues, existingId?: string) => Promise<void>;
+}
+
+export function ResultEditorModal({
+  open,
+  editing,
+  nextRankOrder,
+  onClose,
+  onSave,
+}: ResultEditorModalProps) {
+  const [values, setValues] = useState<ResultFormValues>({
+    participantLabel: '',
+    discipline: 'Qirat',
+    position: '',
+    rankOrder: nextRankOrder,
+    sessionLabel: '',
+    pieceTitle: '',
+    remarks: '',
+  });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setValues({
+        participantLabel: editing?.participantLabel ?? '',
+        discipline: editing?.discipline ?? 'Qirat',
+        position: editing?.position ?? '',
+        rankOrder: editing?.rankOrder ?? nextRankOrder,
+        sessionLabel: editing?.sessionLabel ?? '',
+        pieceTitle: editing?.pieceTitle ?? '',
+        remarks: editing?.remarks ?? '',
+      });
+      setError('');
+    }
+  }, [open, editing, nextRankOrder]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const orderNum = Number(values.rankOrder);
+    if (!Number.isFinite(orderNum) || orderNum < 1 || orderNum > 999) {
+      setError('Display order must be between 1 and 999.');
+      return;
+    }
+
+    const trimmed: ResultFormValues = {
+      participantLabel: values.participantLabel.trim(),
+      discipline: values.discipline,
+      position: values.position.trim(),
+      rankOrder: Math.round(orderNum),
+      sessionLabel: values.sessionLabel.trim(),
+      pieceTitle: values.pieceTitle.trim(),
+      remarks: values.remarks.trim(),
+    };
+
+    if (trimmed.participantLabel.length < CONSTRAINTS.participantLabel.min) {
+      setError('Please enter the approved display name.');
+      return;
+    }
+    if (trimmed.position.length < CONSTRAINTS.resultPosition.min) {
+      setError('Please enter a position or award label.');
+      return;
+    }
+    if (trimmed.sessionLabel.length < CONSTRAINTS.sessionLabel.min) {
+      setError('Please enter the session or round label.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(trimmed, editing?.id);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save result.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      eyebrow="Official Roundtable Results"
+      title={editing ? 'Edit Result' : 'Publish Result'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <p className="text-xs text-[#B9C5BC]">
+          Results are publicly visible. Do not include phone numbers, emails, or
+          private family details.
+        </p>
+        {error && <p className="text-sm text-[#F4A59B]">{error}</p>}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Approved Display Name *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={CONSTRAINTS.participantLabel.max}
+              value={values.participantLabel}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, participantLabel: e.target.value }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">Discipline *</label>
+            <select
+              value={values.discipline}
+              onChange={(e) =>
+                setValues((v) => ({
+                  ...v,
+                  discipline: e.target.value as RoundtableDiscipline,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+            >
+              {ROUNDTABLE_DISCIPLINES.map((d) => (
+                <option key={d} value={d} className="bg-[#0B2A1E]">
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Position / Award *
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={CONSTRAINTS.resultPosition.max}
+              value={values.position}
+              onChange={(e) => setValues((v) => ({ ...v, position: e.target.value }))}
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">Session Label *</label>
+            <input
+              type="text"
+              required
+              maxLength={CONSTRAINTS.sessionLabel.max}
+              value={values.sessionLabel}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, sessionLabel: e.target.value }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Display Order *
+            </label>
+            <input
+              type="number"
+              required
+              min={1}
+              max={999}
+              value={values.rankOrder}
+              onChange={(e) =>
+                setValues((v) => ({
+                  ...v,
+                  rankOrder: Number(e.target.value) || 1,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] tabular-nums focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Recitation Piece Title (Optional)
+            </label>
+            <input
+              type="text"
+              maxLength={CONSTRAINTS.pieceTitle.max}
+              value={values.pieceTitle}
+              onChange={(e) => setValues((v) => ({ ...v, pieceTitle: e.target.value }))}
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Remarks (Optional)
+          </label>
+          <textarea
+            rows={2}
+            maxLength={CONSTRAINTS.resultRemarks.max}
+            value={values.remarks}
+            onChange={(e) => setValues((v) => ({ ...v, remarks: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+          />
+        </div>
+        <div className="pt-3 flex items-center justify-end gap-3 border-t border-[#F4F1EA]/12">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm text-[#B9C5BC] hover:text-[#F4F1EA] cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2.5 text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] disabled:opacity-50 cursor-pointer"
+          >
+            {saving ? 'Publishing...' : 'Save Result'}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 7. Tauzeeh-ul-Masail Entry Editor Modal
+// ---------------------------------------------------------------------------
+export interface MasalaFormValues {
+  masalaNumber: number;
+  chapter: string;
+  title: string;
+  body: string;
+  marjaNote: string;
+}
+
+interface MasalaEditorModalProps {
+  open: boolean;
+  editing: MasalaRecord | null;
+  nextMasalaNumber: number;
+  onClose: () => void;
+  onSave: (values: MasalaFormValues, existingId?: string) => Promise<void>;
+}
+
+export function MasalaEditorModal({
+  open,
+  editing,
+  nextMasalaNumber,
+  onClose,
+  onSave,
+}: MasalaEditorModalProps) {
+  const [values, setValues] = useState<MasalaFormValues>({
+    masalaNumber: nextMasalaNumber,
+    chapter: '',
+    title: '',
+    body: '',
+    marjaNote: '',
+  });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setValues({
+        masalaNumber: editing?.masalaNumber ?? nextMasalaNumber,
+        chapter: editing?.chapter ?? '',
+        title: editing?.title ?? '',
+        body: editing?.body ?? '',
+        marjaNote: editing?.marjaNote ?? '',
+      });
+      setError('');
+    }
+  }, [open, editing, nextMasalaNumber]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const num = Number(values.masalaNumber);
+    if (!Number.isFinite(num) || num < 1 || num > 9999) {
+      setError('Masala number must be between 1 and 9999.');
+      return;
+    }
+
+    const trimmed: MasalaFormValues = {
+      masalaNumber: Math.round(num),
+      chapter: values.chapter.trim(),
+      title: values.title.trim(),
+      body: values.body.trim(),
+      marjaNote: values.marjaNote.trim(),
+    };
+
+    if (trimmed.chapter.length < CONSTRAINTS.masalaChapter.min) {
+      setError('Please enter a chapter or topic name (at least 2 characters).');
+      return;
+    }
+    if (trimmed.title.length < CONSTRAINTS.masalaTitle.min) {
+      setError('Please enter a masala heading (at least 2 characters).');
+      return;
+    }
+    if (trimmed.body.length < CONSTRAINTS.masalaBody.min) {
+      setError('Please enter the ruling text (at least 5 characters).');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(trimmed, editing?.id);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save masala.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      eyebrow="Tauzeeh-ul-Masail (Text Form)"
+      title={editing ? 'Edit Masala' : 'Add Masala'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && <p className="text-sm text-[#F4A59B]">{error}</p>}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Masala Number *
+            </label>
+            <input
+              type="number"
+              required
+              min={1}
+              max={9999}
+              value={values.masalaNumber}
+              onChange={(e) =>
+                setValues((v) => ({
+                  ...v,
+                  masalaNumber: Number(e.target.value) || 1,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] tabular-nums focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Chapter / Topic *
+            </label>
+            <input
+              type="text"
+              dir="auto"
+              required
+              maxLength={CONSTRAINTS.masalaChapter.max}
+              value={values.chapter}
+              onChange={(e) => setValues((v) => ({ ...v, chapter: e.target.value }))}
+              placeholder="e.g. Taqlid, Taharat, Wudu, Namaz"
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] placeholder:text-[#B9C5BC]/50 focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Heading / Question *
+          </label>
+          <input
+            type="text"
+            dir="auto"
+            required
+            maxLength={CONSTRAINTS.masalaTitle.max}
+            value={values.title}
+            onChange={(e) => setValues((v) => ({ ...v, title: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Full Ruling Text * (Urdu, Arabic, Roman Urdu, or English)
+          </label>
+          <textarea
+            dir="auto"
+            rows={8}
+            required
+            maxLength={CONSTRAINTS.masalaBody.max}
+            value={values.body}
+            onChange={(e) => setValues((v) => ({ ...v, body: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm leading-relaxed bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Reference / Edition Note (Optional)
+          </label>
+          <input
+            type="text"
+            dir="auto"
+            maxLength={CONSTRAINTS.masalaNote.max}
+            value={values.marjaNote}
+            onChange={(e) => setValues((v) => ({ ...v, marjaNote: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none"
+          />
+        </div>
+        <div className="pt-3 flex items-center justify-end gap-3 border-t border-[#F4F1EA]/12">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm text-[#B9C5BC] hover:text-[#F4F1EA] cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2.5 text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] disabled:opacity-50 cursor-pointer"
+          >
+            {saving ? 'Publishing...' : 'Save Masala'}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
+

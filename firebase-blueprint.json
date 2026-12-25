@@ -320,6 +320,174 @@
         }
       },
       "required": ["email", "role"]
+    },
+    "SyllabusItem": {
+      "title": "SyllabusItem",
+      "description": "Official curriculum or syllabus item published by management for Diniyat, Qirat, Manqabat, or Tajweed.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Title of the syllabus module or topic."
+        },
+        "discipline": {
+          "type": "string",
+          "enum": ["Qirat", "Manqabat", "Diniyat", "Tajweed"],
+          "description": "Subject discipline."
+        },
+        "level": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Grade, age group, or scout level."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500,
+          "description": "Topics covered and study guidelines."
+        },
+        "resourceUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional https link to syllabus document or PDF."
+        },
+        "orderNumber": {
+          "type": "number",
+          "description": "Display sequence number."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who created this item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["title", "discipline", "level", "summary", "resourceUrl", "orderNumber", "createdBy", "createdAt", "updatedAt"]
+    },
+    "ResultRecord": {
+      "title": "ResultRecord",
+      "description": "Public non-PII Roundtable Qirat or Manqabat result record published by management.",
+      "type": "object",
+      "properties": {
+        "participantLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Approved public display name of the participant."
+        },
+        "discipline": {
+          "type": "string",
+          "enum": ["Qirat", "Manqabat"],
+          "description": "Roundtable discipline."
+        },
+        "position": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Result standing or position label."
+        },
+        "rankOrder": {
+          "type": "number",
+          "description": "Numeric ordering for result display."
+        },
+        "sessionLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Roundtable session, round, or date label."
+        },
+        "pieceTitle": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional Surah/passage or Manqabat title."
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional public remarks from management."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who published this result."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["participantLabel", "discipline", "position", "rankOrder", "sessionLabel", "pieceTitle", "remarks", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MasalaRecord": {
+      "title": "MasalaRecord",
+      "description": "Text-form Tauzeeh-ul-Masail ruling published by management.",
+      "type": "object",
+      "properties": {
+        "masalaNumber": {
+          "type": "number",
+          "description": "Ruling sequence number (1-9999)."
+        },
+        "chapter": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Chapter or topic heading."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "description": "Short heading or question for the masala."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 8000,
+          "description": "Full text of the ruling in Urdu, Arabic, Roman Urdu, or English."
+        },
+        "marjaNote": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional source or edition note."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who published this masala."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["masalaNumber", "chapter", "title", "body", "marjaNote", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -346,6 +514,18 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Administrator registry used for server-side RBAC lookup; read restricted to self/admin, writes blocked from clients."
+    },
+    "/syllabus/{syllabusId}": {
+      "schema": { "$ref": "#/entities/SyllabusItem" },
+      "description": "Public Diniyat, Qirat, Manqabat, and Tajweed syllabus items managed by administrators."
+    },
+    "/results/{resultId}": {
+      "schema": { "$ref": "#/entities/ResultRecord" },
+      "description": "Public non-PII Roundtable Qirat and Manqabat results published by administrators."
+    },
+    "/masail/{masalaId}": {
+      "schema": { "$ref": "#/entities/MasalaRecord" },
+      "description": "Public text-form Tauzeeh-ul-Masail rulings managed by administrators."
     }
   }
 }

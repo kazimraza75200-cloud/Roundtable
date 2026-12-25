@@ -47,7 +47,7 @@ export function ClassScheduleSection({
   return (
     <section
       id="classes"
-      className="bg-[#0B2A1E] border-b border-[#C6A664]/20 py-16 lg:py-24"
+      className="scroll-mt-16 bg-[#0B2A1E] border-b border-[#C6A664]/20 py-16 lg:py-24"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[#C6A664]/25">

@@ -1,6 +1,11 @@
 import { ROUNDTABLE_FORM_URL } from '../lib/models';
+import type { ActivePage } from './Header';
 
-export function Footer() {
+interface FooterProps {
+  onNavigate: (page: ActivePage) => void;
+}
+
+export function Footer({ onNavigate }: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
@@ -20,21 +25,71 @@ export function Footer() {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-sm text-[#B9C5BC]">
-            <a href="#overview" className="hover:text-[#F4F1EA] transition-colors">
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
               Home
+            </button>
+            <a
+              href={ROUNDTABLE_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#F4F1EA] transition-colors"
+            >
+              Qirat
             </a>
-            <a href="#roundtable" className="hover:text-[#F4F1EA] transition-colors">
-              Roundtable
+            <a
+              href={ROUNDTABLE_FORM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#F4F1EA] transition-colors"
+            >
+              Manqabat
             </a>
-            <a href="#classes" className="hover:text-[#F4F1EA] transition-colors">
+            <button
+              type="button"
+              onClick={() => onNavigate('syllabus')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
+              Syllabus
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('results')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
+              Result
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('classes')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
               Classes
-            </a>
-            <a href="#announcements" className="hover:text-[#F4F1EA] transition-colors">
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('tauzeeh')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
+              Tauzeeh-ul-Masail
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('notices')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
               Notices
-            </a>
-            <a href="#organizer-portal" className="hover:text-[#F4F1EA] transition-colors">
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('portal')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
               Organizer Portal
-            </a>
+            </button>
             <a
               href={ROUNDTABLE_FORM_URL}
               target="_blank"

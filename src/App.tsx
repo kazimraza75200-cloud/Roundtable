@@ -28,16 +28,21 @@ import {
 import type {
   Announcement,
   ClassSession,
+  MasalaRecord,
   OrganizationProfile,
   Registration,
   RegistrationStatus,
+  ResultRecord,
   RoundtableDiscipline,
   RoundtableEntry,
+  SyllabusItem,
 } from './lib/models';
-import { Header } from './components/Header';
+import { Header, type ActivePage } from './components/Header';
 import { HeroSection } from './components/HeroSection';
-import { RoundtableShowcase } from './components/RoundtableShowcase';
+import { SyllabusSection } from './components/SyllabusSection';
+import { ResultsSection } from './components/ResultsSection';
 import { ClassScheduleSection } from './components/ClassScheduleSection';
+import { TauzeehSection } from './components/TauzeehSection';
 import { AnnouncementsSection } from './components/AnnouncementsSection';
 import { AdminPortalSection } from './components/AdminPortalSection';
 import { Footer } from './components/Footer';
@@ -49,19 +54,29 @@ import {
   AnnouncementEditorModal,
   ClassEditorModal,
   LineupEditorModal,
+  MasalaEditorModal,
   ProfileEditorModal,
+  ResultEditorModal,
+  SyllabusEditorModal,
   type AnnouncementFormValues,
   type ClassFormValues,
   type LineupFormValues,
+  type MasalaFormValues,
   type ProfileFormValues,
+  type ResultFormValues,
+  type SyllabusFormValues,
 } from './components/EditorModals';
 
 export default function App() {
+  const [activePage, setActivePage] = useState<ActivePage>('home');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
   const [classes, setClasses] = useState<ClassSession[]>([]);
+  const [syllabusItems, setSyllabusItems] = useState<SyllabusItem[]>([]);
+  const [results, setResults] = useState<ResultRecord[]>([]);
+  const [masail, setMasail] = useState<MasalaRecord[]>([]);
   const [lineup, setLineup] = useState<RoundtableEntry[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [profile, setProfile] = useState<OrganizationProfile | null>(null);
@@ -81,6 +96,15 @@ export default function App() {
 
   const [classModalOpen, setClassModalOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassSession | null>(null);
+
+  const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
+  const [editingSyllabus, setEditingSyllabus] = useState<SyllabusItem | null>(null);
+
+  const [resultModalOpen, setResultModalOpen] = useState(false);
+  const [editingResult, setEditingResult] = useState<ResultRecord | null>(null);
+
+  const [masalaModalOpen, setMasalaModalOpen] = useState(false);
+  const [editingMasala, setEditingMasala] = useState<MasalaRecord | null>(null);
 
   const [lineupModalOpen, setLineupModalOpen] = useState(false);
   const [editingLineup, setEditingLineup] = useState<RoundtableEntry | null>(null);
@@ -128,24 +152,52 @@ export default function App() {
   const loadPublicData = useCallback(async () => {
     setPublicLoading(true);
     try {
-      const [classesSnap, lineupSnap, announcementsSnap, profileSnap] =
-        await Promise.all([
-          getDocs(query(collection(db, 'classes'), limit(50))),
-          getDocs(query(collection(db, 'public_lineup'), limit(100))),
-          getDocs(
-            query(
-              collection(db, 'announcements'),
-              orderBy('createdAt', 'desc'),
-              limit(40)
-            )
-          ),
-          getDoc(doc(db, 'settings', 'organization')),
-        ]);
+      const [
+        classesSnap,
+        syllabusSnap,
+        resultsSnap,
+        masailSnap,
+        lineupSnap,
+        announcementsSnap,
+        profileSnap,
+      ] = await Promise.all([
+        getDocs(query(collection(db, 'classes'), limit(50))),
+        getDocs(query(collection(db, 'syllabus'), limit(60))),
+        getDocs(query(collection(db, 'results'), limit(100))),
+        getDocs(query(collection(db, 'masail'), limit(200))),
+        getDocs(query(collection(db, 'public_lineup'), limit(100))),
+        getDocs(
+          query(
+            collection(db, 'announcements'),
+            orderBy('createdAt', 'desc'),
+            limit(40)
+          )
+        ),
+        getDoc(doc(db, 'settings', 'organization')),
+      ]);
 
       setClasses(
         classesSnap.docs.map((d) => ({
           id: d.id,
           ...(d.data() as Omit<ClassSession, 'id'>),
+        }))
+      );
+      setSyllabusItems(
+        syllabusSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<SyllabusItem, 'id'>),
+        }))
+      );
+      setResults(
+        resultsSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<ResultRecord, 'id'>),
+        }))
+      );
+      setMasail(
+        masailSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<MasalaRecord, 'id'>),
         }))
       );
       setLineup(
@@ -491,14 +543,166 @@ export default function App() {
     }
   };
 
+  // Syllabus mutations
+  const handleSaveSyllabus = async (
+    values: SyllabusFormValues,
+    existingId?: string
+  ) => {
+    if (!user) throw new Error('Sign in required.');
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'syllabus', existingId), {
+          ...values,
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Syllabus item updated.');
+      } else {
+        await addDoc(collection(db, 'syllabus'), {
+          ...values,
+          createdBy: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Syllabus item published.');
+      }
+      await loadPublicData();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        existingId ? OperationType.UPDATE : OperationType.CREATE,
+        existingId ? `syllabus/${existingId}` : 'syllabus'
+      );
+    }
+  };
+
+  const handleDeleteSyllabus = async (item: SyllabusItem) => {
+    try {
+      await deleteDoc(doc(db, 'syllabus', item.id));
+      await loadPublicData();
+      showNotice('Syllabus item removed.');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, `syllabus/${item.id}`);
+      } catch {
+        reportError(error, 'Could not remove syllabus item.');
+      }
+    }
+  };
+
+  // Result mutations
+  const handleSaveResult = async (values: ResultFormValues, existingId?: string) => {
+    if (!user) throw new Error('Sign in required.');
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'results', existingId), {
+          ...values,
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Result updated.');
+      } else {
+        await addDoc(collection(db, 'results'), {
+          ...values,
+          createdBy: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Result published.');
+      }
+      await loadPublicData();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        existingId ? OperationType.UPDATE : OperationType.CREATE,
+        existingId ? `results/${existingId}` : 'results'
+      );
+    }
+  };
+
+  const handleDeleteResult = async (item: ResultRecord) => {
+    try {
+      await deleteDoc(doc(db, 'results', item.id));
+      await loadPublicData();
+      showNotice('Result removed.');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, `results/${item.id}`);
+      } catch {
+        reportError(error, 'Could not remove result.');
+      }
+    }
+  };
+
+  // Tauzeeh-ul-Masail mutations
+  const handleSaveMasala = async (values: MasalaFormValues, existingId?: string) => {
+    if (!user) throw new Error('Sign in required.');
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'masail', existingId), {
+          ...values,
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Masala updated.');
+      } else {
+        await addDoc(collection(db, 'masail'), {
+          ...values,
+          createdBy: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Masala published.');
+      }
+      await loadPublicData();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        existingId ? OperationType.UPDATE : OperationType.CREATE,
+        existingId ? `masail/${existingId}` : 'masail'
+      );
+    }
+  };
+
+  const handleDeleteMasala = async (item: MasalaRecord) => {
+    try {
+      await deleteDoc(doc(db, 'masail', item.id));
+      await loadPublicData();
+      showNotice('Masala removed.');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, `masail/${item.id}`);
+      } catch {
+        reportError(error, 'Could not remove masala.');
+      }
+    }
+  };
+
   const nextOrderNumber =
     lineup.length === 0
       ? 1
       : Math.max(...lineup.map((item) => item.orderNumber || 0)) + 1;
 
+  const nextSyllabusOrder =
+    syllabusItems.length === 0
+      ? 1
+      : Math.max(...syllabusItems.map((item) => item.orderNumber || 0)) + 1;
+
+  const nextResultOrder =
+    results.length === 0
+      ? 1
+      : Math.max(...results.map((item) => item.rankOrder || 0)) + 1;
+
+  const nextMasalaNumber =
+    masail.length === 0
+      ? 1
+      : Math.max(...masail.map((item) => item.masalaNumber || 0)) + 1;
+
+  const handleNavigate = useCallback((page: ActivePage) => {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#0B2A1E] text-[#F4F1EA] flex flex-col">
-      <Header />
+      <Header activePage={activePage} onNavigate={handleNavigate} />
 
       {(bannerError || bannerNotice) && (
         <div
@@ -525,93 +729,148 @@ export default function App() {
         </div>
       )}
 
-      <main className="flex-1">
-        <HeroSection
-          profile={profile}
-          classCount={classes.length}
-          lineupCount={lineup.length}
-          announcementCount={announcements.length}
-          loading={publicLoading}
-        />
+      <main className="flex-1 flex flex-col">
+        {activePage === 'home' && (
+          <HeroSection
+            profile={profile}
+            classCount={classes.length}
+            lineupCount={lineup.length}
+            announcementCount={announcements.length}
+            loading={publicLoading}
+            onViewClasses={() => handleNavigate('classes')}
+          />
+        )}
 
-        <RoundtableShowcase
-          entries={lineup}
-          loading={publicLoading}
-          isAdmin={isAdmin}
-          onAddEntry={() => {
-            setEditingLineup(null);
-            setLineupPreset(null);
-            setLineupModalOpen(true);
-          }}
-          onEditEntry={(entry) => {
-            setEditingLineup(entry);
-            setLineupPreset(null);
-            setLineupModalOpen(true);
-          }}
-          onDeleteEntry={handleDeleteLineup}
-        />
+        {activePage === 'syllabus' && (
+          <SyllabusSection
+            items={syllabusItems}
+            loading={publicLoading}
+            isAdmin={isAdmin}
+            onAddSyllabus={() => {
+              setEditingSyllabus(null);
+              setSyllabusModalOpen(true);
+            }}
+            onEditSyllabus={(item) => {
+              setEditingSyllabus(item);
+              setSyllabusModalOpen(true);
+            }}
+            onDeleteSyllabus={handleDeleteSyllabus}
+          />
+        )}
 
-        <ClassScheduleSection
-          classes={classes}
-          loading={publicLoading}
-          isAdmin={isAdmin}
-          onAddClass={() => {
-            setEditingClass(null);
-            setClassModalOpen(true);
-          }}
-          onEditClass={(item) => {
-            setEditingClass(item);
-            setClassModalOpen(true);
-          }}
-          onDeleteClass={handleDeleteClass}
-        />
+        {activePage === 'results' && (
+          <ResultsSection
+            results={results}
+            loading={publicLoading}
+            isAdmin={isAdmin}
+            onAddResult={() => {
+              setEditingResult(null);
+              setResultModalOpen(true);
+            }}
+            onEditResult={(item) => {
+              setEditingResult(item);
+              setResultModalOpen(true);
+            }}
+            onDeleteResult={handleDeleteResult}
+          />
+        )}
 
-        <AnnouncementsSection
-          announcements={announcements}
-          profile={profile}
-          loading={publicLoading}
-          isAdmin={isAdmin}
-          onAddAnnouncement={() => {
-            setEditingAnnouncement(null);
-            setAnnouncementModalOpen(true);
-          }}
-          onEditAnnouncement={(item) => {
-            setEditingAnnouncement(item);
-            setAnnouncementModalOpen(true);
-          }}
-          onDeleteAnnouncement={handleDeleteAnnouncement}
-          onEditProfile={() => setProfileModalOpen(true)}
-        />
+        {activePage === 'classes' && (
+          <ClassScheduleSection
+            classes={classes}
+            loading={publicLoading}
+            isAdmin={isAdmin}
+            onAddClass={() => {
+              setEditingClass(null);
+              setClassModalOpen(true);
+            }}
+            onEditClass={(item) => {
+              setEditingClass(item);
+              setClassModalOpen(true);
+            }}
+            onDeleteClass={handleDeleteClass}
+          />
+        )}
 
-        <AdminPortalSection
-          user={user}
-          authReady={authReady}
-          isAdmin={isAdmin}
-          registrations={registrations}
-          loadingRegistrations={registrationsLoading}
-          onSignIn={handleSignIn}
-          onSignOut={handleSignOut}
-          onAddClass={() => {
-            setEditingClass(null);
-            setClassModalOpen(true);
-          }}
-          onAddEntry={() => {
-            setEditingLineup(null);
-            setLineupPreset(null);
-            setLineupModalOpen(true);
-          }}
-          onAddAnnouncement={() => {
-            setEditingAnnouncement(null);
-            setAnnouncementModalOpen(true);
-          }}
-          onEditProfile={() => setProfileModalOpen(true)}
-          onUpdateRegistrationStatus={handleUpdateRegistrationStatus}
-          onDeleteRegistration={handleDeleteRegistration}
-          onPromoteToLineup={handlePromoteToLineup}
-        />
+        {activePage === 'tauzeeh' && (
+          <TauzeehSection
+            items={masail}
+            loading={publicLoading}
+            isAdmin={isAdmin}
+            onAddMasala={() => {
+              setEditingMasala(null);
+              setMasalaModalOpen(true);
+            }}
+            onEditMasala={(item) => {
+              setEditingMasala(item);
+              setMasalaModalOpen(true);
+            }}
+            onDeleteMasala={handleDeleteMasala}
+          />
+        )}
+
+        {activePage === 'notices' && (
+          <AnnouncementsSection
+            announcements={announcements}
+            profile={profile}
+            loading={publicLoading}
+            isAdmin={isAdmin}
+            onAddAnnouncement={() => {
+              setEditingAnnouncement(null);
+              setAnnouncementModalOpen(true);
+            }}
+            onEditAnnouncement={(item) => {
+              setEditingAnnouncement(item);
+              setAnnouncementModalOpen(true);
+            }}
+            onDeleteAnnouncement={handleDeleteAnnouncement}
+            onEditProfile={() => setProfileModalOpen(true)}
+          />
+        )}
+
+        {activePage === 'portal' && (
+          <AdminPortalSection
+            user={user}
+            authReady={authReady}
+            isAdmin={isAdmin}
+            registrations={registrations}
+            loadingRegistrations={registrationsLoading}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onAddClass={() => {
+              setEditingClass(null);
+              setClassModalOpen(true);
+            }}
+            onAddSyllabus={() => {
+              setEditingSyllabus(null);
+              setSyllabusModalOpen(true);
+            }}
+            onAddResult={() => {
+              setEditingResult(null);
+              setResultModalOpen(true);
+            }}
+            onAddMasala={() => {
+              setEditingMasala(null);
+              setMasalaModalOpen(true);
+            }}
+            onAddEntry={() => {
+              setEditingLineup(null);
+              setLineupPreset(null);
+              setLineupModalOpen(true);
+            }}
+            onAddAnnouncement={() => {
+              setEditingAnnouncement(null);
+              setAnnouncementModalOpen(true);
+            }}
+            onEditProfile={() => setProfileModalOpen(true)}
+            onUpdateRegistrationStatus={handleUpdateRegistrationStatus}
+            onDeleteRegistration={handleDeleteRegistration}
+            onPromoteToLineup={handlePromoteToLineup}
+          />
+        )}
       </main>
 
-      <Footer />
+      <Footer onNavigate={handleNavigate} />
 
       <RegistrationModal
         open={regModalOpen}
@@ -661,6 +920,39 @@ export default function App() {
           setEditingAnnouncement(null);
         }}
         onSave={handleSaveAnnouncement}
+      />
+
+      <SyllabusEditorModal
+        open={syllabusModalOpen}
+        editing={editingSyllabus}
+        nextOrderNumber={nextSyllabusOrder}
+        onClose={() => {
+          setSyllabusModalOpen(false);
+          setEditingSyllabus(null);
+        }}
+        onSave={handleSaveSyllabus}
+      />
+
+      <ResultEditorModal
+        open={resultModalOpen}
+        editing={editingResult}
+        nextRankOrder={nextResultOrder}
+        onClose={() => {
+          setResultModalOpen(false);
+          setEditingResult(null);
+        }}
+        onSave={handleSaveResult}
+      />
+
+      <MasalaEditorModal
+        open={masalaModalOpen}
+        editing={editingMasala}
+        nextMasalaNumber={nextMasalaNumber}
+        onClose={() => {
+          setMasalaModalOpen(false);
+          setEditingMasala(null);
+        }}
+        onSave={handleSaveMasala}
       />
 
       <ProfileEditorModal
