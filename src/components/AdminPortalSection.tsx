@@ -19,6 +19,7 @@ interface AdminPortalSectionProps {
   onSignOut: () => Promise<void>;
   onAddClass: () => void;
   onAddSyllabus: () => void;
+  onAddMasala: () => void;
   onAddResult: () => void;
   onAddEntry: () => void;
   onAddAnnouncement: () => void;
@@ -41,6 +42,7 @@ export function AdminPortalSection({
   onSignOut,
   onAddClass,
   onAddSyllabus,
+  onAddMasala,
   onAddResult,
   onAddEntry,
   onAddAnnouncement,
@@ -160,6 +162,14 @@ export function AdminPortalSection({
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 Add Syllabus
+              </button>
+              <button
+                type="button"
+                onClick={onAddMasala}
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border border-[#C6A664]/60 text-[#F4F1EA] hover:border-[#DEC386] hover:text-[#DEC386] transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                Add Masala
               </button>
               <button
                 type="button"

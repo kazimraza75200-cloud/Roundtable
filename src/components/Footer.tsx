@@ -57,6 +57,13 @@ export function Footer({ onNavigate }: FooterProps) {
             </button>
             <button
               type="button"
+              onClick={() => onNavigate('tauzeeh')}
+              className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
+            >
+              Tauzeeh-ul-Masail
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate('results')}
               className="hover:text-[#F4F1EA] transition-colors cursor-pointer"
             >

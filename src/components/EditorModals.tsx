@@ -13,6 +13,7 @@ import {
   type AnnouncementCategory,
   type ClassDiscipline,
   type ClassSession,
+  type MasalaRecord,
   type OrganizationProfile,
   type RegistrationWindow,
   type ResultRecord,
@@ -21,6 +22,7 @@ import {
   type RoundtableOutcome,
   type SyllabusItem,
 } from '../lib/models';
+import { TAUZEEH_CHAPTER_NAMES, TAUZEEH_SOURCE_LABEL } from '../lib/tauzeehData';
 
 interface ModalShellProps {
   open: boolean;
@@ -1364,5 +1366,220 @@ export function ResultEditorModal({
     </ModalShell>
   );
 }
+
+// ---------------------------------------------------------------------------
+// 7. Tauzeeh-ul-Masail Editor Modal
+// ---------------------------------------------------------------------------
+export interface MasalaFormValues {
+  masalaNumber: number;
+  chapter: string;
+  title: string;
+  body: string;
+  marjaNote: string;
+}
+
+interface MasalaEditorModalProps {
+  open: boolean;
+  editing: MasalaRecord | null;
+  presetChapter?: string;
+  presetTitle?: string;
+  nextMasalaNumber: number;
+  onClose: () => void;
+  onSave: (values: MasalaFormValues, existingId?: string) => Promise<void>;
+}
+
+export function MasalaEditorModal({
+  open,
+  editing,
+  presetChapter,
+  presetTitle,
+  nextMasalaNumber,
+  onClose,
+  onSave,
+}: MasalaEditorModalProps) {
+  const [values, setValues] = useState<MasalaFormValues>({
+    masalaNumber: nextMasalaNumber,
+    chapter: TAUZEEH_CHAPTER_NAMES[0] ?? '',
+    title: '',
+    body: '',
+    marjaNote: TAUZEEH_SOURCE_LABEL,
+  });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setValues({
+        masalaNumber: editing?.masalaNumber ?? nextMasalaNumber,
+        chapter:
+          editing?.chapter ??
+          presetChapter ??
+          TAUZEEH_CHAPTER_NAMES[0] ??
+          '',
+        title: editing?.title ?? presetTitle ?? '',
+        body: editing?.body ?? '',
+        marjaNote: editing?.marjaNote ?? TAUZEEH_SOURCE_LABEL,
+      });
+      setError('');
+    }
+  }, [open, editing, presetChapter, presetTitle, nextMasalaNumber]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const num = Number(values.masalaNumber);
+    if (!Number.isFinite(num) || num < 1 || num > 9999) {
+      setError('Masala number must be between 1 and 9999.');
+      return;
+    }
+
+    const trimmed: MasalaFormValues = {
+      masalaNumber: Math.round(num),
+      chapter: values.chapter.trim(),
+      title: values.title.trim(),
+      body: values.body.trim(),
+      marjaNote: values.marjaNote.trim(),
+    };
+
+    if (trimmed.chapter.length < CONSTRAINTS.masalaChapter.min) {
+      setError('Please select or enter a chapter heading (at least 2 characters).');
+      return;
+    }
+    if (trimmed.title.length < CONSTRAINTS.masalaTitle.min) {
+      setError('Please enter a short heading or question (at least 2 characters).');
+      return;
+    }
+    if (trimmed.body.length < CONSTRAINTS.masalaBody.min) {
+      setError('Please enter the ruling text (at least 5 characters).');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(trimmed, editing?.id);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save masala.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      eyebrow="Tauzeeh-ul-Masail — Urdu Text"
+      title={editing ? 'Edit Masala' : 'Add New Masala'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && <p className="text-sm text-[#F4A59B]">{error}</p>}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Masala Number *
+            </label>
+            <input
+              type="number"
+              required
+              min={1}
+              max={9999}
+              value={values.masalaNumber}
+              onChange={(e) =>
+                setValues((v) => ({
+                  ...v,
+                  masalaNumber: Number(e.target.value) || 1,
+                }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] tabular-nums focus:border-[#C6A664] focus:outline-none"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs text-[#B9C5BC] mb-1">
+              Chapter / باب *
+            </label>
+            <input
+              type="text"
+              dir="auto"
+              list="tauzeeh-chapter-options"
+              required
+              maxLength={CONSTRAINTS.masalaChapter.max}
+              value={values.chapter}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, chapter: e.target.value }))
+              }
+              className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none font-urdu"
+            />
+            <datalist id="tauzeeh-chapter-options">
+              {TAUZEEH_CHAPTER_NAMES.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Heading / عنوان *
+          </label>
+          <input
+            type="text"
+            dir="auto"
+            required
+            maxLength={CONSTRAINTS.masalaTitle.max}
+            value={values.title}
+            onChange={(e) => setValues((v) => ({ ...v, title: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none font-urdu"
+          />
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Full Urdu Text / مکمل مسئلہ *
+          </label>
+          <textarea
+            rows={7}
+            dir="auto"
+            required
+            maxLength={CONSTRAINTS.masalaBody.max}
+            value={values.body}
+            onChange={(e) => setValues((v) => ({ ...v, body: e.target.value }))}
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none font-urdu"
+          />
+        </div>
+        <div>
+          <label className="block text-xs text-[#B9C5BC] mb-1">
+            Source Note / حوالہ (Optional)
+          </label>
+          <input
+            type="text"
+            dir="auto"
+            maxLength={CONSTRAINTS.masalaNote.max}
+            value={values.marjaNote}
+            onChange={(e) =>
+              setValues((v) => ({ ...v, marjaNote: e.target.value }))
+            }
+            className="w-full px-3.5 py-2.5 text-sm bg-[#082017] border border-[#F4F1EA]/20 text-[#F4F1EA] focus:border-[#C6A664] focus:outline-none font-urdu"
+          />
+        </div>
+        <div className="pt-3 flex items-center justify-end gap-3 border-t border-[#F4F1EA]/12">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm text-[#B9C5BC] hover:text-[#F4F1EA] cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2.5 text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] disabled:opacity-50 cursor-pointer"
+          >
+            {saving ? 'Saving...' : 'Save Masala'}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}
+
 
 

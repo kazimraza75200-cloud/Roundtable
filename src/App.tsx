@@ -28,6 +28,7 @@ import {
 import type {
   Announcement,
   ClassSession,
+  MasalaRecord,
   OrganizationProfile,
   Registration,
   RegistrationStatus,
@@ -36,9 +37,11 @@ import type {
   RoundtableEntry,
   SyllabusItem,
 } from './lib/models';
+import { VERIFIED_MASAIL } from './lib/tauzeehData';
 import { Header, type ActivePage } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { SyllabusSection } from './components/SyllabusSection';
+import { TauzeehSection } from './components/TauzeehSection';
 import { ResultsSection } from './components/ResultsSection';
 import { ClassScheduleSection } from './components/ClassScheduleSection';
 import { AnnouncementsSection } from './components/AnnouncementsSection';
@@ -52,12 +55,14 @@ import {
   AnnouncementEditorModal,
   ClassEditorModal,
   LineupEditorModal,
+  MasalaEditorModal,
   ProfileEditorModal,
   ResultEditorModal,
   SyllabusEditorModal,
   type AnnouncementFormValues,
   type ClassFormValues,
   type LineupFormValues,
+  type MasalaFormValues,
   type ProfileFormValues,
   type ResultFormValues,
   type SyllabusFormValues,
@@ -71,6 +76,7 @@ export default function App() {
 
   const [classes, setClasses] = useState<ClassSession[]>([]);
   const [syllabusItems, setSyllabusItems] = useState<SyllabusItem[]>([]);
+  const [masail, setMasail] = useState<MasalaRecord[]>([]);
   const [results, setResults] = useState<ResultRecord[]>([]);
   const [lineup, setLineup] = useState<RoundtableEntry[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -94,6 +100,15 @@ export default function App() {
 
   const [syllabusModalOpen, setSyllabusModalOpen] = useState(false);
   const [editingSyllabus, setEditingSyllabus] = useState<SyllabusItem | null>(null);
+
+  const [masalaModalOpen, setMasalaModalOpen] = useState(false);
+  const [editingMasala, setEditingMasala] = useState<MasalaRecord | null>(null);
+  const [masalaPresetChapter, setMasalaPresetChapter] = useState<string | undefined>(
+    undefined
+  );
+  const [masalaPresetTitle, setMasalaPresetTitle] = useState<string | undefined>(
+    undefined
+  );
 
   const [resultModalOpen, setResultModalOpen] = useState(false);
   const [editingResult, setEditingResult] = useState<ResultRecord | null>(null);
@@ -147,6 +162,7 @@ export default function App() {
       const [
         classesSnap,
         syllabusSnap,
+        masailSnap,
         resultsSnap,
         lineupSnap,
         announcementsSnap,
@@ -154,6 +170,7 @@ export default function App() {
       ] = await Promise.all([
         getDocs(query(collection(db, 'classes'), limit(50))),
         getDocs(query(collection(db, 'syllabus'), limit(60))),
+        getDocs(query(collection(db, 'masail'), limit(200))),
         getDocs(query(collection(db, 'results'), limit(100))),
         getDocs(query(collection(db, 'public_lineup'), limit(100))),
         getDocs(
@@ -176,6 +193,12 @@ export default function App() {
         syllabusSnap.docs.map((d) => ({
           id: d.id,
           ...(d.data() as Omit<SyllabusItem, 'id'>),
+        }))
+      );
+      setMasail(
+        masailSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<MasalaRecord, 'id'>),
         }))
       );
       setResults(
@@ -616,6 +639,49 @@ export default function App() {
     }
   };
 
+  // Masala mutations
+  const handleSaveMasala = async (values: MasalaFormValues, existingId?: string) => {
+    if (!user) throw new Error('Sign in required.');
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'masail', existingId), {
+          ...values,
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Masala updated.');
+      } else {
+        await addDoc(collection(db, 'masail'), {
+          ...values,
+          createdBy: user.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        showNotice('Masala published.');
+      }
+      await loadPublicData();
+    } catch (error) {
+      handleFirestoreError(
+        error,
+        existingId ? OperationType.UPDATE : OperationType.CREATE,
+        existingId ? `masail/${existingId}` : 'masail'
+      );
+    }
+  };
+
+  const handleDeleteMasala = async (item: MasalaRecord) => {
+    try {
+      await deleteDoc(doc(db, 'masail', item.id));
+      await loadPublicData();
+      showNotice('Masala removed.');
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, `masail/${item.id}`);
+      } catch {
+        reportError(error, 'Could not remove masala.');
+      }
+    }
+  };
+
   const nextOrderNumber =
     lineup.length === 0
       ? 1
@@ -625,6 +691,14 @@ export default function App() {
     syllabusItems.length === 0
       ? 1
       : Math.max(...syllabusItems.map((item) => item.orderNumber || 0)) + 1;
+
+  const nextMasalaNumber =
+    masail.length === 0
+      ? VERIFIED_MASAIL.length + 1
+      : Math.max(
+          VERIFIED_MASAIL.length,
+          ...masail.map((item) => item.masalaNumber || 0)
+        ) + 1;
 
   const nextResultOrder =
     results.length === 0
@@ -691,6 +765,27 @@ export default function App() {
               setSyllabusModalOpen(true);
             }}
             onDeleteSyllabus={handleDeleteSyllabus}
+          />
+        )}
+
+        {activePage === 'tauzeeh' && (
+          <TauzeehSection
+            masail={masail}
+            loading={publicLoading}
+            isAdmin={isAdmin}
+            onAddMasala={(presetChapter, presetTitle) => {
+              setEditingMasala(null);
+              setMasalaPresetChapter(presetChapter);
+              setMasalaPresetTitle(presetTitle);
+              setMasalaModalOpen(true);
+            }}
+            onEditMasala={(item) => {
+              setEditingMasala(item);
+              setMasalaPresetChapter(undefined);
+              setMasalaPresetTitle(undefined);
+              setMasalaModalOpen(true);
+            }}
+            onDeleteMasala={handleDeleteMasala}
           />
         )}
 
@@ -763,6 +858,12 @@ export default function App() {
             onAddSyllabus={() => {
               setEditingSyllabus(null);
               setSyllabusModalOpen(true);
+            }}
+            onAddMasala={() => {
+              setEditingMasala(null);
+              setMasalaPresetChapter(undefined);
+              setMasalaPresetTitle(undefined);
+              setMasalaModalOpen(true);
             }}
             onAddResult={() => {
               setEditingResult(null);
@@ -857,6 +958,21 @@ export default function App() {
           setEditingResult(null);
         }}
         onSave={handleSaveResult}
+      />
+
+      <MasalaEditorModal
+        open={masalaModalOpen}
+        editing={editingMasala}
+        presetChapter={masalaPresetChapter}
+        presetTitle={masalaPresetTitle}
+        nextMasalaNumber={nextMasalaNumber}
+        onClose={() => {
+          setMasalaModalOpen(false);
+          setEditingMasala(null);
+          setMasalaPresetChapter(undefined);
+          setMasalaPresetTitle(undefined);
+        }}
+        onSave={handleSaveMasala}
       />
 
       <ProfileEditorModal
