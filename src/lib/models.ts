@@ -103,18 +103,6 @@ export interface ResultRecord {
   updatedAt?: Timestamp;
 }
 
-export interface MasalaRecord {
-  id: string;
-  masalaNumber: number;
-  chapter: string;
-  title: string;
-  body: string;
-  marjaNote: string;
-  createdBy: string;
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
-}
-
 // Validation constraints mirrored verbatim from firebase-blueprint.json
 export const CONSTRAINTS = {
   classTitle: { min: 2, max: 120 },
@@ -142,10 +130,6 @@ export const CONSTRAINTS = {
   syllabusResourceUrl: { min: 0, max: 300 },
   resultPosition: { min: 2, max: 60 },
   resultRemarks: { min: 0, max: 400 },
-  masalaChapter: { min: 2, max: 100 },
-  masalaTitle: { min: 2, max: 180 },
-  masalaBody: { min: 5, max: 8000 },
-  masalaNote: { min: 0, max: 200 },
 } as const;
 
 export const PHONE_REGEX = /^[0-9+()\-\s]{7,24}$/;

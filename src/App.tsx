@@ -28,7 +28,6 @@ import {
 import type {
   Announcement,
   ClassSession,
-  MasalaRecord,
   OrganizationProfile,
   Registration,
   RegistrationStatus,
@@ -42,7 +41,6 @@ import { HeroSection } from './components/HeroSection';
 import { SyllabusSection } from './components/SyllabusSection';
 import { ResultsSection } from './components/ResultsSection';
 import { ClassScheduleSection } from './components/ClassScheduleSection';
-import { TauzeehSection } from './components/TauzeehSection';
 import { AnnouncementsSection } from './components/AnnouncementsSection';
 import { AdminPortalSection } from './components/AdminPortalSection';
 import { Footer } from './components/Footer';
@@ -54,14 +52,12 @@ import {
   AnnouncementEditorModal,
   ClassEditorModal,
   LineupEditorModal,
-  MasalaEditorModal,
   ProfileEditorModal,
   ResultEditorModal,
   SyllabusEditorModal,
   type AnnouncementFormValues,
   type ClassFormValues,
   type LineupFormValues,
-  type MasalaFormValues,
   type ProfileFormValues,
   type ResultFormValues,
   type SyllabusFormValues,
@@ -76,7 +72,6 @@ export default function App() {
   const [classes, setClasses] = useState<ClassSession[]>([]);
   const [syllabusItems, setSyllabusItems] = useState<SyllabusItem[]>([]);
   const [results, setResults] = useState<ResultRecord[]>([]);
-  const [masail, setMasail] = useState<MasalaRecord[]>([]);
   const [lineup, setLineup] = useState<RoundtableEntry[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [profile, setProfile] = useState<OrganizationProfile | null>(null);
@@ -102,9 +97,6 @@ export default function App() {
 
   const [resultModalOpen, setResultModalOpen] = useState(false);
   const [editingResult, setEditingResult] = useState<ResultRecord | null>(null);
-
-  const [masalaModalOpen, setMasalaModalOpen] = useState(false);
-  const [editingMasala, setEditingMasala] = useState<MasalaRecord | null>(null);
 
   const [lineupModalOpen, setLineupModalOpen] = useState(false);
   const [editingLineup, setEditingLineup] = useState<RoundtableEntry | null>(null);
@@ -156,7 +148,6 @@ export default function App() {
         classesSnap,
         syllabusSnap,
         resultsSnap,
-        masailSnap,
         lineupSnap,
         announcementsSnap,
         profileSnap,
@@ -164,7 +155,6 @@ export default function App() {
         getDocs(query(collection(db, 'classes'), limit(50))),
         getDocs(query(collection(db, 'syllabus'), limit(60))),
         getDocs(query(collection(db, 'results'), limit(100))),
-        getDocs(query(collection(db, 'masail'), limit(200))),
         getDocs(query(collection(db, 'public_lineup'), limit(100))),
         getDocs(
           query(
@@ -192,12 +182,6 @@ export default function App() {
         resultsSnap.docs.map((d) => ({
           id: d.id,
           ...(d.data() as Omit<ResultRecord, 'id'>),
-        }))
-      );
-      setMasail(
-        masailSnap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<MasalaRecord, 'id'>),
         }))
       );
       setLineup(
@@ -632,49 +616,6 @@ export default function App() {
     }
   };
 
-  // Tauzeeh-ul-Masail mutations
-  const handleSaveMasala = async (values: MasalaFormValues, existingId?: string) => {
-    if (!user) throw new Error('Sign in required.');
-    try {
-      if (existingId) {
-        await updateDoc(doc(db, 'masail', existingId), {
-          ...values,
-          updatedAt: serverTimestamp(),
-        });
-        showNotice('Masala updated.');
-      } else {
-        await addDoc(collection(db, 'masail'), {
-          ...values,
-          createdBy: user.uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        showNotice('Masala published.');
-      }
-      await loadPublicData();
-    } catch (error) {
-      handleFirestoreError(
-        error,
-        existingId ? OperationType.UPDATE : OperationType.CREATE,
-        existingId ? `masail/${existingId}` : 'masail'
-      );
-    }
-  };
-
-  const handleDeleteMasala = async (item: MasalaRecord) => {
-    try {
-      await deleteDoc(doc(db, 'masail', item.id));
-      await loadPublicData();
-      showNotice('Masala removed.');
-    } catch (error) {
-      try {
-        handleFirestoreError(error, OperationType.DELETE, `masail/${item.id}`);
-      } catch {
-        reportError(error, 'Could not remove masala.');
-      }
-    }
-  };
-
   const nextOrderNumber =
     lineup.length === 0
       ? 1
@@ -689,11 +630,6 @@ export default function App() {
     results.length === 0
       ? 1
       : Math.max(...results.map((item) => item.rankOrder || 0)) + 1;
-
-  const nextMasalaNumber =
-    masail.length === 0
-      ? 1
-      : Math.max(...masail.map((item) => item.masalaNumber || 0)) + 1;
 
   const handleNavigate = useCallback((page: ActivePage) => {
     setActivePage(page);
@@ -792,23 +728,6 @@ export default function App() {
           />
         )}
 
-        {activePage === 'tauzeeh' && (
-          <TauzeehSection
-            items={masail}
-            loading={publicLoading}
-            isAdmin={isAdmin}
-            onAddMasala={() => {
-              setEditingMasala(null);
-              setMasalaModalOpen(true);
-            }}
-            onEditMasala={(item) => {
-              setEditingMasala(item);
-              setMasalaModalOpen(true);
-            }}
-            onDeleteMasala={handleDeleteMasala}
-          />
-        )}
-
         {activePage === 'notices' && (
           <AnnouncementsSection
             announcements={announcements}
@@ -848,10 +767,6 @@ export default function App() {
             onAddResult={() => {
               setEditingResult(null);
               setResultModalOpen(true);
-            }}
-            onAddMasala={() => {
-              setEditingMasala(null);
-              setMasalaModalOpen(true);
             }}
             onAddEntry={() => {
               setEditingLineup(null);
@@ -942,17 +857,6 @@ export default function App() {
           setEditingResult(null);
         }}
         onSave={handleSaveResult}
-      />
-
-      <MasalaEditorModal
-        open={masalaModalOpen}
-        editing={editingMasala}
-        nextMasalaNumber={nextMasalaNumber}
-        onClose={() => {
-          setMasalaModalOpen(false);
-          setEditingMasala(null);
-        }}
-        onSave={handleSaveMasala}
       />
 
       <ProfileEditorModal

@@ -66,12 +66,3 @@
 .surface-elevated {
   background-color: #0f3526;
 }
-
-.font-urdu,
-.font-urdu h1,
-.font-urdu h2,
-.font-urdu h3,
-.font-urdu h4 {
-  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", Tahoma, sans-serif;
-  line-height: 2.35;
-}

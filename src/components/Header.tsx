@@ -7,7 +7,6 @@ export type ActivePage =
   | 'syllabus'
   | 'results'
   | 'classes'
-  | 'tauzeeh'
   | 'notices'
   | 'portal';
 
@@ -27,7 +26,6 @@ const NAV_ITEMS: NavEntry[] = [
   { kind: 'page', page: 'syllabus', label: 'Syllabus' },
   { kind: 'page', page: 'results', label: 'Result' },
   { kind: 'page', page: 'classes', label: 'Classes' },
-  { kind: 'page', page: 'tauzeeh', label: 'Tauzeeh-ul-Masail' },
 ];
 
 export function Header({ activePage, onNavigate }: HeaderProps) {
@@ -53,7 +51,7 @@ export function Header({ activePage, onNavigate }: HeaderProps) {
         {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#B9C5BC]"
+          className="hidden md:flex items-center gap-6 text-sm font-medium text-[#B9C5BC]"
         >
           {NAV_ITEMS.map((item) => {
             if (item.kind === 'external') {
@@ -104,7 +102,7 @@ export function Header({ activePage, onNavigate }: HeaderProps) {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -114,7 +112,7 @@ export function Header({ activePage, onNavigate }: HeaderProps) {
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="lg:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
+          className="md:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
         >
           {NAV_ITEMS.map((item) => {
             if (item.kind === 'external') {
