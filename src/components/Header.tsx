@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
-import { ROUNDTABLE_FORM_URL } from '../lib/models';
+import { MANQABAT_FORM_URL, QIRAT_FORM_URL } from '../lib/models';
 
 export type ActivePage =
   | 'home'
@@ -22,10 +22,9 @@ type NavEntry =
 
 const NAV_ITEMS: NavEntry[] = [
   { kind: 'page', page: 'home', label: 'Home' },
-  { kind: 'external', href: ROUNDTABLE_FORM_URL, label: 'Qirat' },
-  { kind: 'external', href: ROUNDTABLE_FORM_URL, label: 'Manqabat' },
+  { kind: 'external', href: QIRAT_FORM_URL, label: 'Qirat' },
+  { kind: 'external', href: MANQABAT_FORM_URL, label: 'Manqabat' },
   { kind: 'page', page: 'syllabus', label: 'Syllabus' },
-  { kind: 'page', page: 'tauzeeh', label: 'Tauzeeh-ul-Masail' },
   { kind: 'page', page: 'results', label: 'Result' },
   { kind: 'page', page: 'classes', label: 'Classes' },
 ];
@@ -53,7 +52,7 @@ export function Header({ activePage, onNavigate }: HeaderProps) {
         {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-[#B9C5BC]"
+          className="hidden md:flex items-center gap-6 text-sm font-medium text-[#B9C5BC]"
         >
           {NAV_ITEMS.map((item) => {
             if (item.kind === 'external') {
@@ -88,33 +87,22 @@ export function Header({ activePage, onNavigate }: HeaderProps) {
           })}
         </nav>
 
-        {/* Zone 3: Single primary action */}
-        <div className="flex items-center gap-3 shrink-0">
-          <a
-            href={ROUNDTABLE_FORM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center justify-center px-5 py-2 min-h-[40px] text-sm font-medium bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors whitespace-nowrap shrink-0"
-          >
-            Register
-          </a>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            aria-expanded={mobileOpen}
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
+        {/* Mobile Menu Trigger */}
+        <button
+          type="button"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={mobileOpen}
+          className="md:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer shrink-0"
+        >
+          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
       </div>
 
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="lg:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
+          className="md:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
         >
           {NAV_ITEMS.map((item) => {
             if (item.kind === 'external') {
@@ -145,15 +133,6 @@ export function Header({ activePage, onNavigate }: HeaderProps) {
               </button>
             );
           })}
-          <a
-            href={ROUNDTABLE_FORM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setMobileOpen(false)}
-            className="mt-3 w-full py-3 min-h-[44px] inline-flex items-center justify-center text-sm font-medium bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors"
-          >
-            Register
-          </a>
         </nav>
       )}
     </header>

@@ -39,6 +39,7 @@ import type {
 } from './lib/models';
 import { VERIFIED_MASAIL } from './lib/tauzeehData';
 import { Header, type ActivePage } from './components/Header';
+import { MarqueeBar } from './components/MarqueeBar';
 import { HeroSection } from './components/HeroSection';
 import { SyllabusSection } from './components/SyllabusSection';
 import { TauzeehSection } from './components/TauzeehSection';
@@ -713,6 +714,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0B2A1E] text-[#F4F1EA] flex flex-col">
       <Header activePage={activePage} onNavigate={handleNavigate} />
+      <MarqueeBar />
 
       {(bannerError || bannerNotice) && (
         <div
@@ -886,7 +888,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer onNavigate={handleNavigate} />
+      <Footer />
 
       <RegistrationModal
         open={regModalOpen}

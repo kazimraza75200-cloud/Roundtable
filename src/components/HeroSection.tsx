@@ -1,5 +1,10 @@
 import { ExternalLink } from 'lucide-react';
-import { ROUNDTABLE_FORM_URL, type OrganizationProfile } from '../lib/models';
+import {
+  MANQABAT_FORM_URL,
+  QIRAT_FORM_URL,
+  ROUNDTABLE_FORM_URL,
+  type OrganizationProfile,
+} from '../lib/models';
 import { ImageWithFallback } from './ImageWithFallback';
 
 interface HeroSectionProps {
@@ -88,7 +93,7 @@ export function HeroSection({
               <span>Register for Roundtable</span>
             </a>
             <a
-              href={ROUNDTABLE_FORM_URL}
+              href={QIRAT_FORM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors whitespace-nowrap shrink-0"
@@ -97,7 +102,7 @@ export function HeroSection({
               <span>Register for Qirat</span>
             </a>
             <a
-              href={ROUNDTABLE_FORM_URL}
+              href={MANQABAT_FORM_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] text-sm font-semibold bg-[#C6A664] text-[#061811] hover:bg-[#DEC386] transition-colors whitespace-nowrap shrink-0"
