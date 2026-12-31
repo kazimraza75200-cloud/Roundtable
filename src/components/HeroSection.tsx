@@ -37,17 +37,19 @@ export function HeroSection({
           <div className="lg:col-span-6 flex flex-col justify-between gap-8">
             <div className="space-y-6">
               <p className="text-xs sm:text-sm tracking-[0.06em] text-[#DEC386] leading-relaxed">
-                Under the Management of Fatmiyah Girls Scout (Open) Group (Regd.)
+                Under the Management of Fatimiyah Girls Scout (Open) Group (Regd.)
               </p>
 
               <h1 className="font-display text-[clamp(2.65rem,5vw,4.35rem)] font-semibold leading-[1.06] tracking-[-0.01em] text-[#F4F1EA]">
-                Fatmiyah Roundtable Diniyat Classes
+                Fatimiyah Roundtable
+                <br />
+                Diniyat &amp; Activity Classes
               </h1>
 
               <p className="text-base sm:text-lg text-[#D5DDD7] leading-relaxed max-w-xl">
                 A dedicated platform for foundational Diniyat learning and structured
                 Qirat and Manqabat gatherings, curated directly by the
-                management of Fatmiyah Girls Scout (Open) Group (Regd.).
+                management of Fatimiyah Girls Scout (Open) Group (Regd.).
               </p>
 
               {profile?.missionStatement && (
@@ -85,7 +87,7 @@ export function HeroSection({
                   <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                 </a>
                 <span className="text-[#C6A664]/90">
-                  Fatmiyah Girls Scout (Open) Group (Regd.)
+                  Fatimiyah Girls Scout (Open) Group (Regd.)
                 </span>
               </figcaption>
             </figure>

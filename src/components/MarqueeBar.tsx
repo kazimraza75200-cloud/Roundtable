@@ -1,10 +1,12 @@
 const MARQUEE_PHRASES = [
-  'Fatmiyah Roundtable Diniyat Classes',
+  'Fatimiyah Roundtable Diniyat & Activity Classes',
   'Qirat',
   'Manqabat',
-  'Fatmiyah Roundtable Diniyat Classes',
+  'Fatimiyah Girls in Scouting',
+  'Fatimiyah Roundtable Diniyat & Activity Classes',
   'Qirat',
   'Manqabat',
+  'Fatimiyah Girls in Scouting',
 ];
 
 export function MarqueeBar() {

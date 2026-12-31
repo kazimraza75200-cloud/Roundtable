@@ -99,7 +99,7 @@ export function Header({
           onClick={() => handleSelectPage('home')}
           className="font-display text-2xl font-semibold tracking-wide text-[#F4F1EA] whitespace-nowrap shrink-0 hover:text-[#DEC386] transition-colors cursor-pointer"
         >
-          Fatmiyah Roundtable
+          Fatimiyah Roundtable
         </button>
 
         {/* Primary Desktop Navigation */}

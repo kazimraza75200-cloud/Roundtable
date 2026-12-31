@@ -81,7 +81,7 @@ export function DisciplinePageSection({
             </div>
             <div className="space-y-2">
               <p className="text-xs tracking-[0.06em] text-[#DEC386]">
-                Fatmiyah Roundtable Diniyat Classes
+                Fatimiyah Roundtable Diniyat Classes
               </p>
               <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#F4F1EA] leading-[1.12]">
                 {discipline}

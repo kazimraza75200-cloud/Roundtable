@@ -57,7 +57,7 @@ export function ResultsSection({
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[#B9C5BC] leading-relaxed">
               Verified results for Qirat and Manqabat published by
-              Fatmiyah Girls Scout (Open) Group (Regd.).
+              Fatimiyah Girls Scout (Open) Group (Regd.).
             </p>
           </div>
 

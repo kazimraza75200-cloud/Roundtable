@@ -105,7 +105,7 @@ export function AdminPortalSection({
               Organizer Portal
             </h2>
             <p className="mt-2 text-sm text-[#B9C5BC] leading-relaxed">
-              Authorized representatives of Fatmiyah Girls Scout (Open) Group (Regd.)
+              Authorized representatives of Fatimiyah Girls Scout (Open) Group (Regd.)
               can publish classes, Roundtable Qirat and Manqabat entries, notices, and
               review submitted registrations here.
             </p>

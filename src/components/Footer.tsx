@@ -16,10 +16,10 @@ export function Footer() {
             </div>
             <div className="space-y-2">
               <p className="font-display text-2xl font-semibold text-[#F4F1EA]">
-                Fatmiyah Roundtable Diniyat Classes
+                Fatimiyah Roundtable Diniyat Classes
               </p>
               <p className="text-sm text-[#B9C5BC]">
-                Under the Management of Fatmiyah Girls Scout (Open) Group (Regd.)
+                Under the Management of Fatimiyah Girls Scout (Open) Group (Regd.)
               </p>
               <p className="text-xs text-[#B9C5BC]/80">
                 Qirat · Manqabat · Diniyat Education
@@ -30,7 +30,7 @@ export function Footer() {
 
         <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#B9C5BC]/80">
           <p className="tabular-nums">
-            © {year} Fatmiyah Girls Scout (Open) Group (Regd.)
+            © {year} Fatimiyah Girls Scout (Open) Group (Regd.)
           </p>
           <p>All records published directly by authorized management.</p>
         </div>

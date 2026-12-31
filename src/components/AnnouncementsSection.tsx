@@ -127,7 +127,7 @@ export function AnnouncementsSection({
                 </p>
                 <p className="text-sm text-[#B9C5BC] max-w-md leading-relaxed">
                   {filter === 'All'
-                    ? 'Circulars, Roundtable dates, and class updates published by Fatmiyah Girls Scout (Open) Group (Regd.) will be listed here.'
+                    ? 'Circulars, Roundtable dates, and class updates published by Fatimiyah Girls Scout (Open) Group (Regd.) will be listed here.'
                     : `No notices under ${filter} have been published yet.`}
                 </p>
                 {isAdmin && (
@@ -236,7 +236,7 @@ export function AnnouncementsSection({
                 Governing Body
               </p>
               <h3 className="font-display text-2xl font-semibold text-[#F4F1EA] leading-snug">
-                Fatmiyah Girls Scout (Open) Group (Regd.)
+                Fatimiyah Girls Scout (Open) Group (Regd.)
               </h3>
             </div>
 

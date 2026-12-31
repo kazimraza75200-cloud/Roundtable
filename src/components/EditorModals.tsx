@@ -796,7 +796,7 @@ export function ProfileEditorModal({
     <ModalShell
       open={open}
       onClose={onClose}
-      eyebrow="Fatmiyah Girls Scout (Open) Group (Regd.)"
+      eyebrow="Fatimiyah Girls Scout (Open) Group (Regd.)"
       title="Edit Management Details"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
