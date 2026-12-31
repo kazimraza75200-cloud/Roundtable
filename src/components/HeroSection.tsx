@@ -3,9 +3,9 @@ import {
   MANQABAT_FORM_URL,
   QIRAT_FORM_URL,
   ROUNDTABLE_FORM_URL,
+  WHATSAPP_GROUP_URL,
   type OrganizationProfile,
 } from '../lib/models';
-import { ImageWithFallback } from './ImageWithFallback';
 
 interface HeroSectionProps {
   profile: OrganizationProfile | null;
@@ -46,7 +46,7 @@ export function HeroSection({
 
               <p className="text-base sm:text-lg text-[#D5DDD7] leading-relaxed max-w-xl">
                 A dedicated platform for foundational Diniyat learning and structured
-                Roundtable Qirat and Manqabat gatherings, curated directly by the
+                Qirat and Manqabat gatherings, curated directly by the
                 management of Fatmiyah Girls Scout (Open) Group (Regd.).
               </p>
 
@@ -58,20 +58,32 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Right focal photography */}
-          <div className="lg:col-span-6">
-            <figure className="h-full flex flex-col">
-              <div className="relative flex-1 min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] border border-[#C6A664]/25 overflow-hidden bg-[#061811]">
-                <ImageWithFallback
-                  src="/src/assets/images/hero_diniyat_arch_1798203307771.jpg"
-                  alt="Quiet arched study room with carved wooden Quran stand resting on deep bottle green cloth under warm lantern light"
-                  fallbackLabel="Fatmiyah Roundtable Sanctuary"
-                  className="w-full h-full object-cover object-center"
+          {/* Right side: Official 2027 Registration Poster */}
+          <div className="lg:col-span-6 flex items-center justify-center lg:justify-end">
+            <figure className="w-full max-w-md lg:max-w-[460px] flex flex-col">
+              <a
+                href={WHATSAPP_GROUP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open WhatsApp group for Fatimiyah Girl Scouts 2027 Registration"
+                className="block border border-[#C6A664]/35 hover:border-[#DEC386] bg-[#061811] overflow-hidden transition-colors cursor-pointer"
+              >
+                <img
+                  src="/assets/aistudio/IMG-20261231-WA0017_b02763e3.jpg"
+                  alt="Fatimiyah Girl Scouts (Open) Group (Regd.) 2027 Registration poster for Qirat & Manqabat Competition and Round Table Diniyat & Activity Classes"
+                  className="w-full h-auto object-contain block"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061811]/55 via-transparent to-transparent" />
-              </div>
+              </a>
               <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#B9C5BC]">
-                <span>Roundtable Qirat &amp; Manqabat</span>
+                <a
+                  href={WHATSAPP_GROUP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[#DEC386] hover:text-[#F4F1EA] border-b border-[#C6A664]/50 pb-0.5 transition-colors"
+                >
+                  <span>Join WhatsApp Group</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                </a>
                 <span className="text-[#C6A664]/90">
                   Fatmiyah Girls Scout (Open) Group (Regd.)
                 </span>

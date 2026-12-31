@@ -22,7 +22,7 @@ export function Footer() {
                 Under the Management of Fatmiyah Girls Scout (Open) Group (Regd.)
               </p>
               <p className="text-xs text-[#B9C5BC]/80">
-                Roundtable Qirat · Roundtable Manqabat · Diniyat Education
+                Qirat · Manqabat · Diniyat Education
               </p>
             </div>
           </div>

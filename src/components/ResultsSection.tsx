@@ -56,7 +56,7 @@ export function ResultsSection({
               Roundtable Results
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[#B9C5BC] leading-relaxed">
-              Verified results for Roundtable Qirat and Manqabat published by
+              Verified results for Qirat and Manqabat published by
               Fatmiyah Girls Scout (Open) Group (Regd.).
             </p>
           </div>
@@ -112,7 +112,7 @@ export function ResultsSection({
             </p>
             <p className="text-sm text-[#B9C5BC] max-w-md mx-auto leading-relaxed">
               {filter === 'All'
-                ? 'Official Roundtable Qirat and Manqabat results will appear here once announced by management.'
+                ? 'Official Qirat and Manqabat results will appear here once announced by management.'
                 : `No ${filter} results have been published yet.`}
             </p>
             {isAdmin && (

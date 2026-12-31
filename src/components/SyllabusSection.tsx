@@ -6,8 +6,12 @@ import {
   type SyllabusItem,
 } from '../lib/models';
 
+export type SyllabusFilter = 'All' | ClassDiscipline;
+
 interface SyllabusSectionProps {
   items: SyllabusItem[];
+  filter: SyllabusFilter;
+  onFilterChange: (next: SyllabusFilter) => void;
   loading: boolean;
   isAdmin: boolean;
   onAddSyllabus: () => void;
@@ -15,17 +19,16 @@ interface SyllabusSectionProps {
   onDeleteSyllabus: (item: SyllabusItem) => Promise<void>;
 }
 
-type SyllabusFilter = 'All' | ClassDiscipline;
-
 export function SyllabusSection({
   items,
+  filter,
+  onFilterChange,
   loading,
   isAdmin,
   onAddSyllabus,
   onEditSyllabus,
   onDeleteSyllabus,
 }: SyllabusSectionProps) {
-  const [filter, setFilter] = useState<SyllabusFilter>('All');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -79,7 +82,7 @@ export function SyllabusSection({
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => setFilter(tab)}
+                    onClick={() => onFilterChange(tab)}
                     className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
                         ? 'bg-[#C6A664] text-[#061811]'

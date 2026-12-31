@@ -41,7 +41,8 @@ import { VERIFIED_MASAIL } from './lib/tauzeehData';
 import { Header, type ActivePage } from './components/Header';
 import { MarqueeBar } from './components/MarqueeBar';
 import { HeroSection } from './components/HeroSection';
-import { SyllabusSection } from './components/SyllabusSection';
+import { DisciplinePageSection } from './components/DisciplinePageSection';
+import { SyllabusSection, type SyllabusFilter } from './components/SyllabusSection';
 import { TauzeehSection } from './components/TauzeehSection';
 import { ResultsSection } from './components/ResultsSection';
 import { ClassScheduleSection } from './components/ClassScheduleSection';
@@ -71,6 +72,7 @@ import {
 
 export default function App() {
   const [activePage, setActivePage] = useState<ActivePage>('home');
+  const [syllabusFilter, setSyllabusFilter] = useState<SyllabusFilter>('All');
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -711,9 +713,20 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleSelectSyllabus = useCallback((filter: SyllabusFilter) => {
+    setSyllabusFilter(filter);
+    setActivePage('syllabus');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#0B2A1E] text-[#F4F1EA] flex flex-col">
-      <Header activePage={activePage} onNavigate={handleNavigate} />
+      <Header
+        activePage={activePage}
+        activeSyllabusFilter={syllabusFilter}
+        onNavigate={handleNavigate}
+        onSelectSyllabus={handleSelectSyllabus}
+      />
       <MarqueeBar />
 
       {(bannerError || bannerNotice) && (
@@ -753,9 +766,35 @@ export default function App() {
           />
         )}
 
+        {activePage === 'qirat' && (
+          <DisciplinePageSection
+            discipline="Qirat"
+            classes={classes}
+            lineup={lineup}
+            syllabusItems={syllabusItems}
+            results={results}
+            loading={publicLoading}
+            onViewSyllabus={() => handleSelectSyllabus('Qirat')}
+          />
+        )}
+
+        {activePage === 'manqabat' && (
+          <DisciplinePageSection
+            discipline="Manqabat"
+            classes={classes}
+            lineup={lineup}
+            syllabusItems={syllabusItems}
+            results={results}
+            loading={publicLoading}
+            onViewSyllabus={() => handleSelectSyllabus('Manqabat')}
+          />
+        )}
+
         {activePage === 'syllabus' && (
           <SyllabusSection
             items={syllabusItems}
+            filter={syllabusFilter}
+            onFilterChange={setSyllabusFilter}
             loading={publicLoading}
             isAdmin={isAdmin}
             onAddSyllabus={() => {

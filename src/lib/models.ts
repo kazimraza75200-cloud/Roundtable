@@ -2,7 +2,8 @@ import type { Timestamp } from 'firebase/firestore';
 
 export const ROUNDTABLE_FORM_URL = 'https://forms.gle/owzmt6XmzJhHZmR98';
 export const QIRAT_FORM_URL = 'https://forms.gle/1xprqQpPdKMrfZSJ8';
-export const MANQABAT_FORM_URL = 'https://forms.gle/zBCwPDRY7CqW51g16';
+export const MANQABAT_FORM_URL = 'https://forms.gle/CtcCmAvQ8tAT52S28';
+export const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/Guoc5ZKm5Bb702EuKDuyyI';
 
 export type ClassDiscipline = 'Qirat' | 'Manqabat' | 'Diniyat' | 'Tajweed';
 export type RoundtableDiscipline = 'Qirat' | 'Manqabat';
