@@ -105,7 +105,7 @@ export function Header({
         {/* Primary Desktop Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-[#B9C5BC]"
+          className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-[#B9C5BC]"
         >
           <button
             type="button"
@@ -192,6 +192,15 @@ export function Header({
 
           <button
             type="button"
+            aria-current={activePage === 'tauzeeh' ? 'page' : undefined}
+            onClick={() => handleSelectPage('tauzeeh')}
+            className={linkClass(activePage === 'tauzeeh')}
+          >
+            Tauzeeh Ul-Masail
+          </button>
+
+          <button
+            type="button"
             aria-current={activePage === 'results' ? 'page' : undefined}
             onClick={() => handleSelectPage('results')}
             className={linkClass(activePage === 'results')}
@@ -215,7 +224,7 @@ export function Header({
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
-          className="md:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer shrink-0"
+          className="lg:hidden inline-flex items-center justify-center w-11 h-11 text-[#F4F1EA] hover:text-[#DEC386] transition-colors cursor-pointer shrink-0"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -224,7 +233,7 @@ export function Header({
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
+          className="lg:hidden bg-[#082017] border-b border-[#C6A664]/20 px-5 py-4 flex flex-col gap-1"
         >
           <button
             type="button"
@@ -310,6 +319,18 @@ export function Header({
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => handleSelectPage('tauzeeh')}
+            className={`py-3 text-left text-base border-b border-[#F4F1EA]/10 transition-colors cursor-pointer ${
+              activePage === 'tauzeeh'
+                ? 'text-[#DEC386]'
+                : 'text-[#F4F1EA] hover:text-[#DEC386]'
+            }`}
+          >
+            Tauzeeh Ul-Masail
+          </button>
 
           <button
             type="button"

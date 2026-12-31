@@ -1,8 +1,13 @@
-import { useMemo, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import {
   ArrowUpNarrowWide,
+  BookOpen,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  FileText,
   Pencil,
   Plus,
   Search,
@@ -11,6 +16,9 @@ import {
 } from 'lucide-react';
 import type { MasalaRecord } from '../lib/models';
 import {
+  TAUZEEH_PDF_CHAPTERS,
+  TAUZEEH_PDF_TOTAL_PAGES,
+  TAUZEEH_PDF_URL,
   TAUZEEH_SOURCE_LABEL,
   TAUZEEH_TOC_GROUPS,
   TAUZEEH_TOTAL_TOPICS,
@@ -52,6 +60,83 @@ export function TauzeehSection({
   });
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<'pdf' | 'text'>('pdf');
+  const [pdfPage, setPdfPage] = useState<number>(1);
+  const [pageInput, setPageInput] = useState<string>('1');
+  const [pdfSearch, setPdfSearch] = useState<string>('');
+  const [expandedPdfChapters, setExpandedPdfChapters] = useState<
+    Record<string, boolean>
+  >({});
+
+  const goToPdfPage = (page: number) => {
+    const clamped = Math.min(
+      TAUZEEH_PDF_TOTAL_PAGES,
+      Math.max(1, Math.trunc(page)),
+    );
+    setPdfPage(clamped);
+    setPageInput(String(clamped));
+  };
+
+  const handlePageJumpSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const normalizedDigits = pageInput
+      .trim()
+      .replace(/[\u06F0-\u06F9]/g, (d) =>
+        String(d.charCodeAt(0) - 0x06f0),
+      )
+      .replace(/[\u0660-\u0669]/g, (d) =>
+        String(d.charCodeAt(0) - 0x0660),
+      );
+    const parsed = Number.parseInt(normalizedDigits, 10);
+    if (Number.isFinite(parsed)) {
+      goToPdfPage(parsed);
+    } else {
+      setPageInput(String(pdfPage));
+    }
+  };
+
+  const normalizedPdfSearch = pdfSearch.trim().toLowerCase();
+
+  const filteredPdfChapters = useMemo(() => {
+    if (!normalizedPdfSearch) return TAUZEEH_PDF_CHAPTERS;
+    return TAUZEEH_PDF_CHAPTERS.flatMap((chapter) => {
+      const chapterMatches = chapter.title
+        .toLowerCase()
+        .includes(normalizedPdfSearch);
+      if (chapterMatches) {
+        return [chapter];
+      }
+      const matchingTopics = (chapter.topics ?? []).filter((topic) =>
+        topic.title.toLowerCase().includes(normalizedPdfSearch),
+      );
+      if (matchingTopics.length > 0) {
+        return [{ ...chapter, topics: matchingTopics }];
+      }
+      return [];
+    });
+  }, [normalizedPdfSearch]);
+
+  const activePdfChapterId = useMemo(() => {
+    if (pdfPage < 16) return null;
+    let activeId: string | null = null;
+    for (const chapter of TAUZEEH_PDF_CHAPTERS) {
+      if (chapter.page <= pdfPage) {
+        activeId = chapter.id;
+      } else {
+        break;
+      }
+    }
+    return activeId;
+  }, [pdfPage]);
+
+  const togglePdfChapter = (id: string) => {
+    setExpandedPdfChapters((prev) => ({
+      ...prev,
+      [id]:
+        prev[id] === undefined ? !(activePdfChapterId === id) : !prev[id],
+    }));
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -195,7 +280,7 @@ export function TauzeehSection({
         <header className="pb-8 border-b border-[#C6A664]/25 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-2 max-w-3xl">
             <p className="text-sm text-[#DEC386]">
-              فتووں کی کتابیں — متنی نسخہ
+              فتووں کی کتابیں — مکمل اردو نسخہ
             </p>
             <h1 className="text-3xl sm:text-4xl font-semibold text-[#F4F1EA]">
               توضیح المسائل جامع
@@ -204,8 +289,9 @@ export function TauzeehSection({
               {TAUZEEH_SOURCE_LABEL}
             </p>
             <p className="text-sm text-[#B9C5BC]/90 tabular-nums">
-              {TAUZEEH_TOC_GROUPS.length} ابواب · {TAUZEEH_TOTAL_TOPICS} عناوین ·{' '}
-              {allRulings.length} شائع شدہ اردو مسائل
+              {TAUZEEH_PDF_TOTAL_PAGES} صفحات · {TAUZEEH_TOC_GROUPS.length}{' '}
+              ابواب · {TAUZEEH_TOTAL_TOPICS} عناوین · {allRulings.length} شائع
+              شدہ اردو مسائل
             </p>
           </div>
 
@@ -228,6 +314,287 @@ export function TauzeehSection({
           </div>
         </header>
 
+        {/* View Mode Tabs */}
+        <div
+          role="tablist"
+          aria-label="توضیح المسائل منظر کا انتخاب"
+          className="flex flex-wrap items-center gap-2 border-b border-[#C6A664]/25 pt-5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'pdf'}
+            onClick={() => setActiveTab('pdf')}
+            className={`inline-flex items-center gap-2.5 px-5 py-3 text-base border-b-2 transition-colors ${
+              activeTab === 'pdf'
+                ? 'border-[#C6A664] bg-[#082017] text-[#F4F1EA]'
+                : 'border-transparent text-[#B9C5BC] hover:text-[#DEC386] hover:bg-[#082017]/50'
+            }`}
+          >
+            <BookOpen className="w-4 h-4 text-[#DEC386] shrink-0" />
+            <span>مکمل کتاب ({TAUZEEH_PDF_TOTAL_PAGES} صفحات)</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'text'}
+            onClick={() => setActiveTab('text')}
+            className={`inline-flex items-center gap-2.5 px-5 py-3 text-base border-b-2 transition-colors ${
+              activeTab === 'text'
+                ? 'border-[#C6A664] bg-[#082017] text-[#F4F1EA]'
+                : 'border-transparent text-[#B9C5BC] hover:text-[#DEC386] hover:bg-[#082017]/50'
+            }`}
+          >
+            <FileText className="w-4 h-4 text-[#DEC386] shrink-0" />
+            <span>اردو متن و مسائل</span>
+          </button>
+        </div>
+
+        {/* Tab 1: Complete 542-page PDF Reader */}
+        {activeTab === 'pdf' && (
+          <div className="mt-6">
+            {/* PDF Toolbar */}
+            <div className="bg-[#082017] border border-[#C6A664]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm sm:text-base text-[#DEC386] tabular-nums">
+                  صفحہ {pdfPage} از {TAUZEEH_PDF_TOTAL_PAGES}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => goToPdfPage(pdfPage - 1)}
+                    disabled={pdfPage <= 1}
+                    aria-label="پچھلا صفحہ"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm border border-[#C6A664]/30 text-[#F4F1EA] hover:border-[#C6A664] hover:text-[#DEC386] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                    <span className="hidden sm:inline">پچھلا</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goToPdfPage(pdfPage + 1)}
+                    disabled={pdfPage >= TAUZEEH_PDF_TOTAL_PAGES}
+                    aria-label="اگلا صفحہ"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm border border-[#C6A664]/30 text-[#F4F1EA] hover:border-[#C6A664] hover:text-[#DEC386] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <span className="hidden sm:inline">اگلا</span>
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={handlePageJumpSubmit}
+                  className="flex items-center gap-1.5"
+                >
+                  <label htmlFor="tauzeeh-page-jump" className="sr-only">
+                    صفحہ نمبر درج کریں
+                  </label>
+                  <input
+                    id="tauzeeh-page-jump"
+                    type="text"
+                    inputMode="numeric"
+                    value={pageInput}
+                    onChange={(e) => setPageInput(e.target.value)}
+                    placeholder="صفحہ"
+                    className="w-20 px-2.5 py-1.5 text-sm text-center bg-[#061811] border border-[#C6A664]/30 text-[#F4F1EA] focus:outline-none focus:border-[#C6A664] tabular-nums"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3 py-1.5 text-sm bg-[#C6A664] text-[#061811] font-medium hover:bg-[#DEC386] transition-colors"
+                  >
+                    جائیں
+                  </button>
+                </form>
+
+                <button
+                  type="button"
+                  onClick={() => goToPdfPage(1)}
+                  className="px-3 py-1.5 text-sm border border-[#F4F1EA]/20 text-[#B9C5BC] hover:border-[#C6A664]/50 hover:text-[#DEC386] transition-colors"
+                >
+                  فہرستِ مضامین (صفحہ 1)
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`${TAUZEEH_PDF_URL}#page=${pdfPage}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-[#C6A664]/35 text-[#DEC386] hover:bg-[#0F3526] transition-colors"
+                >
+                  <ExternalLink className="w-4 h-4 shrink-0" />
+                  <span>مکمل اسکرین میں کھولیں</span>
+                </a>
+                <a
+                  href={TAUZEEH_PDF_URL}
+                  download="urdu-tozih.pdf"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-[#C6A664] text-[#061811] font-medium hover:bg-[#DEC386] transition-colors"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>PDF ڈاؤن لوڈ کریں</span>
+                </a>
+              </div>
+            </div>
+
+            {/* PDF Sidebar + Viewer Grid */}
+            <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* RTL Chapter TOC Sidebar */}
+              <aside className="lg:col-span-4 bg-[#082017] border border-[#C6A664]/20">
+                <div className="p-4 border-b border-[#F4F1EA]/12 space-y-3">
+                  <h2 className="text-lg font-medium text-[#DEC386]">
+                    فہرستِ ابواب (صفحہ نمبر کے ساتھ)
+                  </h2>
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#B9C5BC] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={pdfSearch}
+                      onChange={(e) => setPdfSearch(e.target.value)}
+                      placeholder="ابواب یا عنوان تلاش کریں..."
+                      className="w-full pr-9 pl-9 py-2 text-sm bg-[#061811] border border-[#C6A664]/25 text-[#F4F1EA] placeholder:text-[#B9C5BC]/60 focus:outline-none focus:border-[#C6A664]"
+                    />
+                    {pdfSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setPdfSearch('')}
+                        aria-label="تلاش صاف کریں"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9C5BC] hover:text-[#F4F1EA]"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="max-h-[70vh] overflow-y-auto divide-y divide-[#F4F1EA]/10">
+                  {filteredPdfChapters.length === 0 ? (
+                    <p className="p-5 text-sm text-[#B9C5BC] text-center">
+                      اس تلاش کے مطابق کوئی باب نہیں ملا۔
+                    </p>
+                  ) : (
+                    filteredPdfChapters.map((chapter) => {
+                      const hasTopics = Boolean(
+                        chapter.topics && chapter.topics.length > 0,
+                      );
+                      const isActiveChapter = activePdfChapterId === chapter.id;
+                      const isExpanded =
+                        Boolean(normalizedPdfSearch) ||
+                        (expandedPdfChapters[chapter.id] ?? isActiveChapter);
+
+                      return (
+                        <div key={chapter.id}>
+                          <div
+                            className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-colors ${
+                              isActiveChapter
+                                ? 'bg-[#0F3526] border-r-2 border-[#C6A664]'
+                                : 'hover:bg-[#0F3526]/60'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => goToPdfPage(chapter.page)}
+                              className="flex-1 flex items-center justify-between gap-2 text-right min-w-0"
+                            >
+                              <span
+                                className={`text-base truncate ${
+                                  isActiveChapter
+                                    ? 'text-[#DEC386] font-medium'
+                                    : 'text-[#F4F1EA]'
+                                }`}
+                              >
+                                {chapter.title}
+                              </span>
+                              <span className="shrink-0 text-xs px-2 py-0.5 border border-[#C6A664]/30 text-[#DEC386] bg-[#061811] tabular-nums">
+                                {chapter.page}
+                              </span>
+                            </button>
+
+                            {hasTopics && (
+                              <button
+                                type="button"
+                                onClick={() => togglePdfChapter(chapter.id)}
+                                aria-label={`${chapter.title} کے ذیلی عناوین ${
+                                  isExpanded ? 'چھپائیں' : 'دکھائیں'
+                                }`}
+                                className="p-1 text-[#B9C5BC] hover:text-[#DEC386] shrink-0"
+                              >
+                                <ChevronDown
+                                  className={`w-4 h-4 transition-transform ${
+                                    isExpanded ? 'rotate-180' : ''
+                                  }`}
+                                />
+                              </button>
+                            )}
+                          </div>
+
+                          {hasTopics && isExpanded && chapter.topics && (
+                            <ul className="bg-[#061811]/70 divide-y divide-[#F4F1EA]/6 border-t border-[#F4F1EA]/8">
+                              {chapter.topics.map((topic) => (
+                                <li key={`${chapter.id}-${topic.page}-${topic.title}`}>
+                                  <button
+                                    type="button"
+                                    onClick={() => goToPdfPage(topic.page)}
+                                    className={`w-full flex items-center justify-between gap-2 pr-7 pl-3 py-2 text-right text-sm transition-colors hover:bg-[#0F3526]/70 ${
+                                      pdfPage === topic.page
+                                        ? 'text-[#DEC386] bg-[#0F3526]/50'
+                                        : 'text-[#B9C5BC]'
+                                    }`}
+                                  >
+                                    <span className="truncate">
+                                      {topic.title}
+                                    </span>
+                                    <span className="shrink-0 text-xs text-[#DEC386]/90 tabular-nums">
+                                      {topic.page}
+                                    </span>
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </aside>
+
+              {/* Embedded PDF Viewer */}
+              <div className="lg:col-span-8 min-w-0 space-y-3">
+                <iframe
+                  key={pdfPage}
+                  src={`${TAUZEEH_PDF_URL}#page=${pdfPage}&view=FitH`}
+                  title="توضیح المسائل — مکمل اردو کتاب"
+                  className="w-full h-[78vh] min-h-[640px] bg-[#061811] border border-[#C6A664]/25"
+                />
+                <p className="text-sm text-[#B9C5BC]">
+                  اگر آپ کے براؤزر میں مکمل PDF ظاہر نہ ہو تو اوپر دیے گئے{' '}
+                  <a
+                    href={`${TAUZEEH_PDF_URL}#page=${pdfPage}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#DEC386] underline underline-offset-4 hover:text-[#F4F1EA]"
+                  >
+                    مکمل اسکرین میں کھولیں
+                  </a>{' '}
+                  یا{' '}
+                  <a
+                    href={TAUZEEH_PDF_URL}
+                    download="urdu-tozih.pdf"
+                    className="text-[#DEC386] underline underline-offset-4 hover:text-[#F4F1EA]"
+                  >
+                    PDF ڈاؤن لوڈ کریں
+                  </a>{' '}
+                  لنک استعمال کریں۔
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: Urdu Text TOC & Rulings */}
+        {activeTab === 'text' && (
+          <>
         {/* Search & Active Filter Bar */}
         <div className="py-6 border-b border-[#F4F1EA]/12 flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="relative flex-1 max-w-xl">
@@ -637,6 +1004,8 @@ export function TauzeehSection({
             )}
           </div>
         </div>
+          </>
+        )}
       </div>
     </section>
   );
